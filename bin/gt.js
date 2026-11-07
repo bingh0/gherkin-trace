@@ -1,5 +1,20 @@
 #!/usr/bin/env node
 'use strict';
+
+// Checked before anything else loads: the library requires node:sqlite, which
+// an older Node lacks or carries in an older form, and the crash that gives
+// names neither the floor nor the fix. The floor is read from package.json so
+// the two cannot drift.
+const { engines } = /** @type {{engines: {node: string}}} */ (require('../package.json'));
+const [floorMajor, floorMinor] = engines.node.replace(/^\D+/, '').split('.').map(Number);
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < floorMajor || (major === floorMajor && minor < floorMinor)) {
+  process.stderr.write(
+    `refused: gherkin-trace needs Node ${engines.node}; this is Node ${process.versions.node}. `
+    + 'Upgrade Node and run it again.\n');
+  process.exit(2);
+}
+
 const gt = require('../index');
 
 // The CLI face of the query surface. Queries print JSON (the agent is the
@@ -13,6 +28,19 @@ const gt = require('../index');
 //   2  refusal — declined with its teaching on stderr and nothing touched;
 //      contract refusals and usage errors alike (a typo'd command must
 //      never read as a broken picture)
+//
+// A reader that stops early (`gt report | head`) has what it wanted, so a
+// closed pipe is ignored and the run finishes under the exit code it sets: an
+// answer stays 0, a refusal stays 2, and a refresh still builds its picture.
+// Any other write error, such as a full disk, means the answer did not arrive
+// and stays a failure. Windows can name a closed pipe EOF.
+/** @param {NodeJS.ErrnoException} e */
+function onWriteError(e) {
+  if (e.code === 'EPIPE' || e.code === 'EOF') return;
+  throw e;
+}
+process.stdout.on('error', onWriteError);
+process.stderr.on('error', onWriteError);
 
 const USAGE = `gherkin-trace — traceability projection for agent-authored BDD corpora
 

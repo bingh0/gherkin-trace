@@ -1,12 +1,35 @@
 {"run-manifest":1}
+{"file":"features/answering-scripts.feature","title":"A Node below the floor is told the floor and nothing is touched","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A closed pipe reported as end of file is a reader that stopped early","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"A degraded refresh is still an answer and exits zero","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A failed refresh leaves no journal snapshot behind","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A picture file that is damaged inside is a refusal a refresh recovers from [2]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A picture file that is damaged is a refusal a refresh recovers from [1]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A picture file that is empty is a refusal a refresh recovers from [3]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A picture file that is missing is a refusal a refresh recovers from [4]","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"A query on a broken picture is a refusal and exits two","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A reader that stops early does not turn a failure into a refusal","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A reader that stops early does not turn a refusal into an answer","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A reader that stops early is not a failure","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A refresh leaves no journal snapshot behind","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A refresh removes what an interrupted refresh left behind","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"A refresh that builds the picture exits zero","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"A refresh that fails partway exits one","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"A refresh with every reader gone still builds the picture","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"A refusal exits two and touches nothing","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"A usage error is a refusal, never a failure","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"An answer that cannot be written is a failure","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"An error that is not damage to the picture is never reported as damage","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"Asking for help never runs a refresh","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 100.0.0 answers the version with exit code 0 [7]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 22.17.0 answers the version with exit code 2 [1]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 24.15.9 answers the version with exit code 2 [3]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 24.16.0 answers the version with exit code 0 [4]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 24.16.1 answers the version with exit code 0 [5]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 24.9.0 answers the version with exit code 2 [2]","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"Node 25.0.0 answers the version with exit code 0 [6]","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"Queries and the report answer zero over a healthy picture","status":"passed"}
+{"file":"features/answering-scripts.feature","title":"The report on a picture damaged inside is a refusal","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A binding status source declaring an unknown format fails the refresh loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A binding status source that declares its format is read","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A crashed refresh leaves the picture marked broken","status":"passed"}
@@ -14,8 +37,13 @@
 {"file":"features/building-the-picture.feature","title":"A huge corpus refreshes without size policing","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A journal named with a treecontext too old to read it degrades the picture loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A journal named without treecontext installed degrades the picture loudly","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A journal store an older treecontext wrote is read and left as it was","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A missing journal degrades the picture loudly","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A picture from another generation is never answered from","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A picture write that fails partway leaves the prior picture untouched","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A query before the first refresh is refused with directions","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A query can never write to the picture","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A read-only journal store is read","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A refresh links the three sources into one picture","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A request to edit a feature file to fix an orphan is refused naming its owner [1]","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A request to mark a scenario as reviewed is refused naming its owner [3]","status":"passed"}
@@ -25,9 +53,11 @@
 {"file":"features/building-the-picture.feature","title":"An empty corpus is a true stated state","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"An unparseable feature file becomes a named exception","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Deleting the picture and refreshing rebuilds it identically","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Journal entries not yet checkpointed into the store are read","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Missing binding status degrades the picture loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Missing feature files refuse a refresh","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Sources are read and never modified","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"The picture is one file with no write-ahead log","status":"passed"}
 {"file":"features/collapsing-corpus-conditions.feature","title":"A corpus with a design tier keeps per-scenario refinement ranking","status":"passed"}
 {"file":"features/collapsing-corpus-conditions.feature","title":"A corpus with no design tier is one fact, not a flood","status":"passed"}
 {"file":"features/collapsing-corpus-conditions.feature","title":"A fourth saturated title crosses into collapse","status":"passed"}

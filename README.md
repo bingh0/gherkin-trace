@@ -70,14 +70,14 @@ npm install --save-dev gherkin-trace gherkin-node-test
 Node >= 24.16. gt's SQLite is Node's built-in `node:sqlite`, so there is
 no native dependency and nothing to build or approve at install; Node 22
 ships that module with a warning on every load and an older API, hence
-the floor. `gherkin-node-test >= 0.8.0` is a required peer. treecontext
+the floor, and the command line refuses anything below it with exit 2.
+`gherkin-node-test >= 0.8.0` is a required peer. treecontext
 is an optional peer — without it, journal mining is dark and the report
 says so. To light it up, install `treecontext-mcp >= 0.1.0-beta.3` (the
 release whose library door is node:sqlite) into the **same project** so
 gt can resolve it by name; a global install does not make it resolvable
 from the project. gt looks for it as `treecontext-mcp` (its npm name)
-first, then as `treecontext` (its package name, which a sibling checkout
-links as):
+first, then as `treecontext` (the name gt's own devDependency alias uses):
 
 ```sh
 npm install --save-dev treecontext-mcp
@@ -109,12 +109,13 @@ cd gherkin-trace && npm ci
 ```
 
 The devDependency is `treecontext-mcp`, installed under the name
-`treecontext` so the suite and `tsc --noEmit` resolve the same name a
-sibling checkout links as. To develop against a local treecontext checkout
-instead, build it, then link it over the registry copy for the session:
+`treecontext` so the suite and `tsc --noEmit` resolve one name. To develop
+against a local treecontext checkout instead, build it, then link it over the
+registry copy for the session. Name the alias: a bare path links under the
+checkout's own name and leaves the registry copy in place, with no error:
 
 ```sh
-npm install --no-save ../treecontext-mcp
+npm install --no-save treecontext@file:../treecontext-mcp
 ```
 
 Scope-built fences are found automatically: gt probes
@@ -168,6 +169,10 @@ Exit codes are contract:
 - **2 — refusal.** Declined with its teaching on stderr and nothing touched;
   contract refusals and usage errors alike — a typo'd command must never read
   as a broken picture.
+
+A reader that stops early does not change the code: `gt report | head` exits 0,
+so it is safe under `set -o pipefail`. An answer that cannot be written for any
+other reason, such as a full disk, exits 1.
 
 The write-shaped commands `mark-reviewed`, `edit-feature` and
 `write-journal` exist only to refuse. Each exits 2 with a teaching on stderr

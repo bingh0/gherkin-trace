@@ -9,10 +9,28 @@ const gt = require('../index');
 // throwaway project directory; the world object `w` carries its paths and
 // the outcome of the last action (result or refusal).
 
+/** Every run removes its sandboxes; each one holds a whole project. */
+const sandboxes = new Set();
+process.on('exit', () => {
+  for (const dir of sandboxes) {
+    try {
+      fs.rmSync(/** @type {string} */ (dir), { recursive: true, force: true });
+    } catch {
+      // a handle still open on Windows; the OS temp cleaner has it
+    }
+  }
+});
+
+/** @param {string} dir */
+function removeAtExit(dir) {
+  sandboxes.add(dir);
+}
+
 /** @param {Record<string, any>} w */
 function project(w) {
   if (!w.dir) {
     w.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gt-'));
+    removeAtExit(w.dir);
     fs.mkdirSync(path.join(w.dir, 'features'), { recursive: true });
     w.journalPath = null;
     w.manifestPath = null;
@@ -94,6 +112,30 @@ async function writeJournal(w, extra = []) {
       createdAt: 1753000000 + i * 60,
     }));
   await createJournalStore(w, [...entries, ...extra]);
+}
+
+/**
+ * The normal state of a store in use: a writer holds it open and its newest
+ * entries are in the write-ahead log, not yet in the database file.
+ * @param {Record<string, any>} w
+ */
+async function writeJournalUnderLiveWriter(w) {
+  project(w);
+  const { openNodeSqlite } = await import('treecontext/persistence/node');
+  const { FlatStore } = await import('treecontext');
+  const dir = path.join(w.dir, 'journal');
+  fs.mkdirSync(dir, { recursive: true });
+  w.journalPath = path.join(dir, 'treecontext.db');
+  const database = openNodeSqlite(w.journalPath);
+  w.defer(() => database.close());
+  const store = await FlatStore.open({ database, namespace: 'project' });
+  w.liveStore = store;
+  for (const [i, s] of w.scenarios.entries()) {
+    await store.insert(`We discussed "${s.title}" and settled its steps.`, {
+      metadata: { role: 'user', session_id: 'session-one' },
+      createdAt: 1753000000 + i * 60,
+    });
+  }
 }
 
 /**
@@ -265,10 +307,12 @@ function stringSteps(reg) {
 
 module.exports = {
   stringSteps,
+  removeAtExit,
   project,
   writeFeatures,
   writeManifest,
   writeJournal,
+  writeJournalUnderLiveWriter,
   createJournalStore,
   runRefresh,
   dump,

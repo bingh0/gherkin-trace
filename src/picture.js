@@ -44,8 +44,14 @@ CREATE TABLE meta (
  */
 function buildPicture(pictureDir, model) {
   fs.mkdirSync(pictureDir, { recursive: true });
+  // A refresh holds the lock here, so any partial file is an interrupted
+  // run's: it could not remove its own, and nothing else ever would.
+  for (const name of fs.readdirSync(pictureDir)) {
+    if (/^picture\.db\.building\.\d+$|\.tmp\.\d+$/.test(name)) {
+      fs.rmSync(path.join(pictureDir, name), { force: true });
+    }
+  }
   const tmp = path.join(pictureDir, `picture.db.building.${process.pid}`);
-  fs.rmSync(tmp, { force: true });
 
   const nodes = [...model.nodes].sort((a, b) => compareCodePoints(a.key, b.key));
   const edges = [...model.edges].sort((a, b) =>
@@ -114,6 +120,20 @@ function fsyncDir(dir) {
 }
 
 /**
+ * A picture that SQLite or JSON cannot read is a refusal that says what
+ * restores answers: damage can sit on any page, so every read of the file ends
+ * here. Anything else is not the picture's damage and stays what it is.
+ * @param {unknown} e
+ * @returns {unknown}
+ */
+function unreadablePicture(e) {
+  const code = /** @type {NodeJS.ErrnoException} */ (e).code;
+  if (code !== 'ERR_SQLITE_ERROR' && !(e instanceof SyntaxError)) return e;
+  return new GtRefusal(
+    `the picture cannot be read (${/** @type {Error} */ (e).message}); a refresh rebuilds it.`);
+}
+
+/**
  * Open the picture for a query, or refuse with directions. Refusal wording
  * is contract: it always says what restores answers, never serves silence.
  * @param {string} pictureDir
@@ -139,10 +159,19 @@ function openForQuery(pictureDir) {
     const refresh = /** @type {Record<string, unknown>} */ (state.refresh);
     // Read-only implies must-exist: a missing picture.db throws SQLITE_CANTOPEN
     // rather than creating an empty file under a query.
-    const db = new DatabaseSync(picturePath(pictureDir), { readOnly: true });
-    const row = /** @type {{value: string} | undefined} */ (
-      db.prepare("SELECT value FROM meta WHERE key = 'generation'").get());
-    const generation = row === undefined ? undefined : JSON.parse(row.value);
+    /** @type {import('node:sqlite').DatabaseSync | undefined} */
+    let opened;
+    let generation;
+    try {
+      opened = new DatabaseSync(picturePath(pictureDir), { readOnly: true });
+      const row = /** @type {{value: string} | undefined} */ (
+        opened.prepare("SELECT value FROM meta WHERE key = 'generation'").get());
+      generation = row === undefined ? undefined : JSON.parse(row.value);
+    } catch (e) {
+      opened?.close();
+      throw unreadablePicture(e);
+    }
+    const db = opened;
     if (generation === refresh.generation) return { db, refresh };
     db.close();
     if (attempt >= 1) {
@@ -180,9 +209,14 @@ function dumpPicture(pictureDir) {
       meta[r.key] = JSON.parse(r.value);
     }
     return { refresh, nodes, edges, meta };
+  } catch (e) {
+    throw unreadablePicture(e);
   } finally {
     db.close();
   }
 }
 
-module.exports = { buildPicture, openForQuery, dumpPicture };
+exports.buildPicture = buildPicture;
+exports.openForQuery = openForQuery;
+exports.unreadablePicture = unreadablePicture;
+exports.dumpPicture = dumpPicture;

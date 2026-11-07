@@ -43,6 +43,58 @@ Feature: Building the picture
     Then the picture is built from the feature files and binding status
     And the report names the journal as absent and says treecontext is too old
     And the report names heat, provenance, and review status as dark
+    And the invariant refusal points at the refresh notes for the reason
+
+  # gt's own attention list flags this scenario as a breach of the fence entry
+  # "Writing to sources". That is a lexical match on "writer" and "source" in
+  # the steps. The scenario only reads, and its Thens prove the store is
+  # byte-for-byte unchanged. Owner ruling 2026-11-07: the row stays, and the
+  # wording does not change to quiet the detector.
+  Scenario: Journal entries not yet checkpointed into the store are read
+    Given a project with 3 feature files and binding status
+    And a live writer holding its newest journal entries in the write-ahead log
+    When a refresh runs
+    Then the picture links each scenario to its bindings and its journal discussion
+    And every feature file, binding registry, and journal store is byte-for-byte unchanged
+    And a query reads the sources as unchanged
+    And a further entry from the live writer reads as a changed source
+
+  Scenario: A journal store an older treecontext wrote is read and left as it was
+    Given a project with 1 feature file and binding status
+    And a journal store an older treecontext wrote
+    When a refresh runs
+    Then the picture links each scenario to its bindings and its journal discussion
+    And every feature file, binding registry, and journal store is byte-for-byte unchanged
+
+  Scenario: A read-only journal store is read
+    Given a project with 3 feature files, binding status, and a journal
+    And the journal store is read-only
+    When a refresh runs
+    Then the picture links each scenario to its bindings and its journal discussion
+    And every feature file, binding registry, and journal store is byte-for-byte unchanged
+
+  Scenario: A picture write that fails partway leaves the prior picture untouched
+    Given a picture built by a refresh
+    When writing a new picture fails partway through
+    Then the prior picture is byte-for-byte unchanged
+    And no partial picture file remains
+
+  Scenario: The picture is one file with no write-ahead log
+    Given a picture built by a refresh
+    Then the picture directory holds no write-ahead log
+    And the picture file is in rollback-journal mode
+
+  Scenario: A query can never write to the picture
+    Given a picture built by a refresh
+    When a write is attempted through a query's handle
+    Then the write is refused
+    And the prior picture is byte-for-byte unchanged
+
+  Scenario: A picture from another generation is never answered from
+    Given a picture built by a refresh
+    And the refresh record names another picture generation
+    When the picture is queried for orphan scenarios
+    Then the query is refused because the picture is being replaced
 
   Scenario: Missing binding status degrades the picture loudly
     Given a project with feature files and a journal but no binding status

@@ -1043,4 +1043,4 @@ function relToRoot(root, abs) {
   return rel.startsWith('..') ? abs.split(path.sep).join('/') : rel.split(path.sep).join('/');
 }
 
-module.exports = { refresh };
+exports.refresh = refresh;

@@ -1065,6 +1065,7 @@ module.exports = (reg) => {
       // shallow-clone to depth 2: the failing run and the green that ends
       // the span are readable; the span's start is beyond the boundary.
       const clone = path.join(w.dir, '..', `${path.basename(w.dir)}-shallow`);
+      W.removeAtExit(clone);
       execFileSync('git', ['clone', '--depth', '3',
         `file://${w.dir}`, clone], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       w.fullDir = w.dir;

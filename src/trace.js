@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveSources } = require('./sources');
-const { openForQuery } = require('./picture');
+const { openForQuery, unreadablePicture } = require('./picture');
 const { compareCodePoints, sha256, canonJson } = require('./util');
 
 // Trace lookups — the correlation questions only the join can answer.
@@ -53,6 +53,8 @@ function load(opts) {
       meta,
       sourcesChanged: sourcesChangedSince(src, /** @type {Record<string, unknown>} */ (meta.sourceHashes)),
     };
+  } catch (e) {
+    throw unreadablePicture(e);
   } finally {
     db.close();
   }
@@ -363,4 +365,8 @@ function candidateParents(p, s, all) {
   return out.sort((a, b) => compareCodePoints(a.file, b.file) || compareCodePoints(a.title, b.title));
 }
 
-module.exports = { queryExceptions, queryDown, queryUp, queryNeighborhood, load };
+exports.queryExceptions = queryExceptions;
+exports.queryDown = queryDown;
+exports.queryUp = queryUp;
+exports.queryNeighborhood = queryNeighborhood;
+exports.load = load;

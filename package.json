@@ -42,13 +42,13 @@
     "test": "node --test",
     "lint": "oxlint",
     "typecheck": "tsc --noEmit",
-    "build:types": "tsc index.js --declaration --emitDeclarationOnly --allowJs --checkJs false --skipLibCheck --module nodenext --moduleResolution nodenext --target es2022 --types node --outDir types",
+    "build:types": "tsc --ignoreConfig index.js --declaration --emitDeclarationOnly --allowJs --checkJs false --skipLibCheck --module nodenext --moduleResolution nodenext --target es2022 --types node --outDir types",
     "prepack": "npm run build:types"
   },
   "peerDependencies": {
     "gherkin-node-test": ">=0.8.0",
-    "treecontext-mcp": ">=0.1.0-beta.3",
-    "treecontext": ">=0.1.0-beta.3"
+    "treecontext": ">=0.1.0-beta.3",
+    "treecontext-mcp": ">=0.1.0-beta.3"
   },
   "peerDependenciesMeta": {
     "treecontext-mcp": {
@@ -59,10 +59,10 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.6",
     "gherkin-node-test": "^0.11.0",
-    "oxlint": "^1.0.0",
-    "treecontext": "npm:treecontext-mcp@^0.1.0-beta.3",
-    "typescript": "^5.5.0"
+    "oxlint": "^1.92.0",
+    "treecontext": "npm:treecontext-mcp@^0.1.0-beta.3.1",
+    "typescript": "^7.0.2"
   }
 }

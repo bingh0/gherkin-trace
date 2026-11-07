@@ -39,9 +39,9 @@ jobs:
           - os: windows-latest
             node-version: '24.x'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
@@ -55,7 +55,14 @@ jobs:
       # The artifact, not the source: pack, install the tarball into a fresh
       # consumer project beside its required peer, and run the installed
       # binary. treecontext is an optional peer the smoke leaves out, so the
-      # refresh runs with the journal dark, as a first install does.
+      # refresh runs with the journal dark, as a first install does. `| true`
+      # is a reader that has gone, in a real shell on every OS; pipefail makes
+      # any nonzero exit from gt fail the step. Then the consumer's own view:
+      # treecontext-mcp installed under its npm name, which the suite's alias
+      # never lights, must light the journal; and a consumer naming every export
+      # must compile against the shipped declarations under the compiler that
+      # emitted them and under TypeScript 5, library checks on, because the
+      # suite cannot see the declarations at all.
       - name: Smoke the packed tarball
         shell: bash
         run: |
@@ -69,3 +76,26 @@ jobs:
           "$gt" --version
           "$gt" refresh --root "$GITHUB_WORKSPACE"
           "$gt" report --root "$GITHUB_WORKSPACE" | head -20
+          "$gt" report --root "$GITHUB_WORKSPACE" | true
+          cd "$smoke"
+          npm install --no-audit --no-fund --no-save typescript@5.9 @types/node treecontext-mcp
+          cat > make-store.mjs <<'EOF'
+          import { openNodeSqlite } from 'treecontext-mcp/persistence/node';
+          import { FlatStore } from 'treecontext-mcp';
+          const database = openNodeSqlite(process.argv[2]);
+          const store = await FlatStore.open({ database, namespace: 'project' });
+          await store.insert('A journal entry from the consumer smoke.', { metadata: { role: 'user', session_id: 'smoke' } });
+          database.close();
+          EOF
+          node make-store.mjs "$smoke/store.db"
+          "$gt" refresh --root "$GITHUB_WORKSPACE" --journal "$smoke/store.db" > refresh-out.json
+          node -e "const r = JSON.parse(require('fs').readFileSync('refresh-out.json', 'utf8')); if (!r.sources.journal || r.absent.includes('journal')) throw new Error('the journal did not light: ' + JSON.stringify(r.notes));"
+          cat > consumer.ts <<'EOF'
+          import { refresh, queryOrphans, queryInvariant, queryHeat, queryDilution, queryExceptions, queryDown, queryUp, queryNeighborhood, queryAttention, emitReport, dumpPicture, resolveSources, editFeature, writeJournalNote, markReviewed, GtRefusal, GtRefreshFailure } from 'gherkin-trace';
+          export const surface = [queryOrphans, queryInvariant, queryHeat, queryDilution, queryExceptions, queryDown, queryUp, queryNeighborhood, queryAttention, emitReport, dumpPicture, resolveSources, editFeature, writeJournalNote, markReviewed];
+          export const running: Promise<Record<string, unknown>> = refresh({ root: '.' });
+          export function messages(r: GtRefusal, f: GtRefreshFailure): string { return r.message + f.message; }
+          EOF
+          flags="--noEmit --strict --types node --target es2022 --module nodenext --moduleResolution nodenext"
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" $flags consumer.ts
+          node_modules/.bin/tsc $flags consumer.ts

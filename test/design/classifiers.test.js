@@ -157,6 +157,7 @@ test('a date quoted in fence prose is not a ruling date', () => {
 /** @param {Array<{files: Record<string, string>, date: string}>} commits */
 function repoWithHistory(commits) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gt-design-'));
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (/** @type {string[]} */ args, /** @type {Record<string, string>} */ env = {}) =>
     execFileSync('git', ['-C', dir, ...args], { env: { ...process.env, ...env } });
   git(['init', '-q']);

@@ -24,4 +24,5 @@ class GtRefreshFailure extends Error {
   }
 }
 
-module.exports = { GtRefusal, GtRefreshFailure };
+exports.GtRefusal = GtRefusal;
+exports.GtRefreshFailure = GtRefreshFailure;

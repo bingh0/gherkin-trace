@@ -18,13 +18,13 @@ const TREECONTEXT_TOO_OLD = 'GT_TREECONTEXT_TOO_OLD';
 /** The release whose library door gt reads through. */
 const TREECONTEXT_FLOOR = '0.1.0-beta.3';
 
-/** The names tried, in order: the npm name, then the package/sibling name. */
+/** The names tried, in order: the npm name, then the name a devDependency alias or link uses. */
 let treecontextNames = ['treecontext-mcp', 'treecontext'];
 
 /**
- * The dynamic import itself, behind a seam: the suite stages a treecontext
- * older than the door by answering the persistence import with a beta.1
- * shape, which no installed package can be made to do.
+ * The dynamic import itself, behind a seam: the suite installs one current
+ * treecontext, so it stages an older one by answering the persistence import
+ * with a beta.1 shape.
  * @type {(specifier: string) => Promise<any>}
  */
 let importTreecontext = (specifier) => import(specifier);
@@ -106,8 +106,12 @@ async function loadTreecontext() {
  *
  * treecontext ships ESM; gt is CommonJS. The dynamic import is the seam,
  * kept in this one file. The snapshot is opened through treecontext's own
- * door (openNodeSqlite, node:sqlite underneath), which owns the handle:
- * gt never holds a raw SQLite handle on a journal.
+ * door (openNodeSqlite, node:sqlite underneath), so gt never opens a raw
+ * SQLite handle on a journal; gt closes what the door returned.
+ *
+ * The snapshot directory's name carries its owner's pid. An interrupted
+ * refresh cannot remove its own copy, which is the size of the store, so the
+ * next refresh removes every snapshot whose owner has gone.
  *
  * @typedef {import('treecontext').QueryResult} JournalHit
  * @typedef {{
@@ -118,18 +122,61 @@ async function loadTreecontext() {
  * }} Journal
  */
 
+/** @param {number} pid @returns {boolean} */
+function processIsAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    // EPERM is a live process another user owns.
+    return /** @type {NodeJS.ErrnoException} */ (e).code !== 'ESRCH';
+  }
+}
+
+/** Remove the snapshots interrupted refreshes left. Never fails a refresh. */
+function sweepInterruptedSnapshots() {
+  const tmp = os.tmpdir();
+  let names;
+  try {
+    names = fs.readdirSync(tmp);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const owner = /^gt-journal-(\d+)-/.exec(name);
+    if (owner === null || processIsAlive(Number(owner[1]))) continue;
+    try {
+      fs.rmSync(path.join(tmp, name), { recursive: true, force: true });
+    } catch {
+      // another user's snapshot, or one still being removed
+    }
+  }
+}
+
+/**
+ * The copy must be writable whatever the source's mode, because the door
+ * applies treecontext's pragmas and migrations to it. A read-only store is a
+ * fine thing to read.
+ * @param {string} from @param {string} to
+ */
+function copyWritable(from, to) {
+  fs.copyFileSync(from, to);
+  fs.chmodSync(to, 0o600);
+}
+
 /**
  * @param {string} dbPath @param {string} namespace
  * @returns {Promise<Journal>}
  */
 async function openJournal(dbPath, namespace) {
-  const snapDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gt-journal-'));
+  sweepInterruptedSnapshots();
+  const snapDir = fs.mkdtempSync(path.join(os.tmpdir(), `gt-journal-${process.pid}-`));
   const snap = path.join(snapDir, 'journal.db');
   try {
-    fs.copyFileSync(dbPath, snap);
+    copyWritable(dbPath, snap);
     for (const suffix of ['-wal', '-shm']) {
       try {
-        fs.copyFileSync(dbPath + suffix, snap + suffix);
+        copyWritable(dbPath + suffix, snap + suffix);
       } catch (e) {
         // a checkpoint may legitimately remove a sidecar mid-copy
         if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ENOENT') throw e;
@@ -140,8 +187,8 @@ async function openJournal(dbPath, namespace) {
     const hash = sha256(Buffer.concat([fs.readFileSync(snap), wal]));
 
     // treecontext is resolved by whichever name it is installed under: its
-    // npm name is treecontext-mcp, its package and sibling-checkout name
-    // treecontext. The first that resolves wins; neither resolving throws
+    // npm name is treecontext-mcp, and a devDependency alias or a linked
+    // checkout can use treecontext. The first that resolves wins; neither resolving throws
     // TREECONTEXT_MISSING, and one too old to carry the door throws
     // TREECONTEXT_TOO_OLD — both of which the refresh names as an absent
     // journal. Resolved before anything is opened, so nothing leaks.
@@ -159,7 +206,6 @@ async function openJournal(dbPath, namespace) {
         database,
         namespace,
         migrate: true,
-        ownsDatabase: true,
       });
       return {
         query: (text, opts) => store.query(text, opts),

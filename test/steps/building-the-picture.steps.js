@@ -5,6 +5,7 @@ const path = require('node:path');
 const gt = require('../../index');
 const W = require('../world');
 const journal = require('../../src/journal');
+const picture = require('../../src/picture');
 
 /** @param {import('gherkin-node-test').StepRegistry} reg */
 module.exports = (reg) => {
@@ -31,6 +32,122 @@ module.exports = (reg) => {
       await W.writeJournal(w);
       w.before = W.sourceHashes(w);
     });
+
+  define(/^a journal store an older treecontext wrote$/, (w) => {
+    // Written by the real treecontext-mcp 0.1.0-beta.2.1 on better-sqlite3,
+    // holding one discussion entry for each of this world's two scenarios and
+    // nothing else: what an upgrading consumer's store is, at schema v30.
+    const dir = path.join(w.dir, 'journal');
+    fs.mkdirSync(dir, { recursive: true });
+    w.journalPath = path.join(dir, 'treecontext.db');
+    fs.copyFileSync(path.join(__dirname, '..', 'fixtures', 'journal-beta.2.1.db'), w.journalPath);
+    // SQLite's file format keeps user_version at header offset 60.
+    assert.strictEqual(fs.readFileSync(w.journalPath).readUInt32BE(60), 30);
+    w.before = W.sourceHashes(w);
+  });
+
+  define(/^a query reads the sources as unchanged$/, (w) => {
+    const answer = gt.queryOrphans({ root: w.dir, journal: w.journalPath, manifest: w.manifestPath });
+    assert.strictEqual(answer.sourcesChanged, false);
+  });
+
+  define(/^a further entry from the live writer reads as a changed source$/, async (w) => {
+    await w.liveStore.insert('A later discussion, still in the log.', {
+      metadata: { role: 'user', session_id: 'session-one' },
+      createdAt: 1753009000,
+    });
+    const answer = gt.queryOrphans({ root: w.dir, journal: w.journalPath, manifest: w.manifestPath });
+    assert.strictEqual(answer.sourcesChanged, true);
+  });
+
+  define(/^a project with (\d+) feature files? and binding status$/, (w, files) => {
+    W.writeFeatures(w, Number(files), Number(files) * 2);
+    W.writeManifest(w);
+  });
+
+  define(/^a live writer holding its newest journal entries in the write-ahead log$/, async (w) => {
+    await W.writeJournalUnderLiveWriter(w);
+    // The world is only this world if the entries are in the log and not in
+    // the database file: a checkpoint here would make the scenario vacuous.
+    assert.ok(fs.statSync(`${w.journalPath}-wal`).size > 0, 'the write-ahead log is empty');
+    const main = fs.readFileSync(w.journalPath, 'latin1');
+    assert.ok(!w.scenarios.some((/** @type {{title: string}} */ s) => main.includes(s.title)),
+      'an entry reached the database file');
+    w.before = W.sourceHashes(w);
+  });
+
+  define(/^the journal store is read-only$/, (w) => {
+    fs.chmodSync(w.journalPath, 0o400);
+    w.defer(() => fs.chmodSync(w.journalPath, 0o600));
+    w.before = W.sourceHashes(w);
+  });
+
+  define(/^the refresh record names another picture generation$/, (w) => {
+    const record = path.join(w.dir, '.gherkin-trace', 'refresh.json');
+    const refresh = JSON.parse(fs.readFileSync(record, 'utf8'));
+    assert.ok(refresh.generation, 'the refresh record carries no generation');
+    fs.writeFileSync(record, JSON.stringify({ ...refresh, generation: 'another-generation' }));
+  });
+
+  define(/^writing a new picture fails partway through$/, (w) => {
+    // The nodes insert, then the edge fails: the failure lands inside the
+    // transaction, after real rows are written to the partial file.
+    w.error = null;
+    try {
+      picture.buildPicture(path.join(w.dir, '.gherkin-trace'), {
+        nodes: [{ kind: 'scenario', key: 'present', data: {} }],
+        edges: [{ cls: 'refines', src: 'present', dst: 'absent', data: {} }],
+        meta: {},
+      });
+    } catch (e) {
+      w.error = e;
+    }
+    assert.match(String(w.error), /references unknown node absent/);
+  });
+
+  define(/^a write is attempted through a query's handle$/, (w) => {
+    const { db } = picture.openForQuery(path.join(w.dir, '.gherkin-trace'));
+    w.error = null;
+    try {
+      db.exec("INSERT INTO meta (key, value) VALUES ('written', 'by a query')");
+    } catch (e) {
+      w.error = e;
+    } finally {
+      db.close();
+    }
+  });
+
+  define(/^the write is refused$/, (w) => {
+    assert.match(String(w.error), /readonly/);
+  });
+
+  define(/^the prior picture is byte-for-byte unchanged$/, (w) => {
+    assert.strictEqual(W.pictureHash(w), w.pictureBefore);
+  });
+
+  define(/^no partial picture file remains$/, (w) => {
+    const partial = fs.readdirSync(path.join(w.dir, '.gherkin-trace'))
+      .filter((f) => f.includes('.building.'));
+    assert.deepStrictEqual(partial, []);
+  });
+
+  define(/^the picture directory holds no write-ahead log$/, (w) => {
+    const sidecars = fs.readdirSync(path.join(w.dir, '.gherkin-trace'))
+      .filter((f) => f.endsWith('-wal') || f.endsWith('-shm'));
+    assert.deepStrictEqual(sidecars, []);
+  });
+
+  define(/^the picture file is in rollback-journal mode$/, (w) => {
+    // SQLite's own file format: header bytes 18 and 19 are 1 for rollback
+    // journal, 2 for write-ahead log.
+    const header = fs.readFileSync(path.join(w.dir, '.gherkin-trace', 'picture.db')).subarray(18, 20);
+    assert.deepStrictEqual([...header], [1, 1]);
+  });
+
+  define(/^the query is refused because the picture is being replaced$/, (w) => {
+    assert.ok(w.error instanceof gt.GtRefusal, `expected a refusal, got ${w.error}`);
+    assert.match(w.error.message, /replacing the picture/);
+  });
 
   define(/^a picture built by a refresh$/, async (w) => {
     W.writeFeatures(w, 2, 4);
@@ -268,13 +385,14 @@ module.exports = (reg) => {
     assert.ok(w.result.notes.some((/** @type {string} */ n) =>
       n.includes('not installed') && n.includes('treecontext-mcp')),
       `notes do not teach the install: ${JSON.stringify(w.result.notes)}`);
+    assert.match(gt.emitReport({ root: w.dir }), /not installed[^\n]*npm install --save-dev treecontext-mcp/);
   });
 
   define(/^the treecontext installed beside gherkin-trace predates its node:sqlite door$/, (w) => {
-    // No installed package can be made older than itself: stage a beta.1-
-    // shaped treecontext by answering the persistence import with a door
-    // that has wrapBetterSqlite and no openNodeSqlite, the real package
-    // for everything else. Restore the real importer after the scenario.
+    // The suite installs one current treecontext: stage a beta.1-shaped one
+    // by answering the persistence import with a door that has
+    // wrapBetterSqlite and no openNodeSqlite, the real package for everything
+    // else. Restore the real importer after the scenario.
     const previous = journal.setTreecontextImporter((specifier) =>
       specifier.endsWith('/persistence/node')
         ? Promise.resolve({ wrapBetterSqlite() {} })
@@ -289,6 +407,24 @@ module.exports = (reg) => {
     assert.ok(w.result.notes.some((/** @type {string} */ n) =>
       n.includes('too old') && n.includes(journal.TREECONTEXT_FLOOR) && n.includes('treecontext-mcp')),
       `notes do not teach the upgrade: ${JSON.stringify(w.result.notes)}`);
+    assert.match(gt.emitReport({ root: w.dir }),
+      /too old[^\n]*npm install --save-dev treecontext-mcp@latest/);
+    // The floor the teaching names is the floor npm enforces, on both peer names.
+    const peerDependencies = /** @type {Record<string, string>} */ (require('../../package.json').peerDependencies);
+    for (const name of ['treecontext-mcp', 'treecontext']) {
+      assert.strictEqual(peerDependencies[name], `>=${journal.TREECONTEXT_FLOOR}`);
+    }
+  });
+
+  define(/^the invariant refusal points at the refresh notes for the reason$/, (w) => {
+    // This user named a journal and it could not be read, so "name a journal"
+    // would send them the wrong way.
+    assert.throws(() => gt.queryInvariant({ root: w.dir }), (e) => {
+      assert.ok(e instanceof gt.GtRefusal, String(e));
+      assert.match(e.message, /refresh notes say why/);
+      assert.doesNotMatch(e.message, /a refresh with a journal/);
+      return true;
+    });
   });
 
   define(/^the report names binding status as absent$/, (w) => {

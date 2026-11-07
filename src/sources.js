@@ -116,4 +116,4 @@ function walk(dir, base, acc) {
   }
 }
 
-module.exports = { resolveSources };
+exports.resolveSources = resolveSources;

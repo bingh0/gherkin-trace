@@ -427,4 +427,4 @@ function dilutionTier2(signal) {
   }
 }
 
-module.exports = { queryAttention };
+exports.queryAttention = queryAttention;

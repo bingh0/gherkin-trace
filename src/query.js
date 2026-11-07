@@ -43,7 +43,8 @@ function queryInvariant(opts = {}) {
   if (dark.includes('review status')) {
     throw new GtRefusal(
       'the reviewed set cannot be audited — review status is dark '
-      + '(no journal was mined this refresh); a refresh with a journal restores the audit.');
+      + '(no journal was read this refresh, and the refresh notes say why); '
+      + 'a refresh that reads a journal restores the audit.');
   }
   const rows = p.nodes.filter((n) => n.kind === 'scenario');
   const scenarios = rows.map((r) => ({
@@ -191,4 +192,7 @@ function titleOverlap(a, b) {
   return shared / Math.min(ta.size, tb.size);
 }
 
-module.exports = { queryOrphans, queryInvariant, queryHeat, queryDilution };
+exports.queryOrphans = queryOrphans;
+exports.queryInvariant = queryInvariant;
+exports.queryHeat = queryHeat;
+exports.queryDilution = queryDilution;

@@ -4,7 +4,7 @@
 guarantee in either direction between beta releases. 0.0.x was the
 private beta line.
 
-## 0.2.0 (unreleased — ships together with treecontext-mcp 0.1.0-beta.3)
+## 0.2.0 (public beta)
 
 - **The SQLite driver is Node's built-in `node:sqlite`; there is no native
   dependency.** `better-sqlite3` and `@types/better-sqlite3` are gone, and
@@ -16,8 +16,8 @@ private beta line.
   serialize as before), and its bytes now follow the SQLite the running
   Node carries rather than a bundled one. treecontext-mcp 0.1.0-beta.3 made the same move, and its library
   door changed with it: `openNodeSqlite(path)` replaces
-  `wrapBetterSqlite(raw)`, so gt no longer holds a raw handle on a journal
-  snapshot — treecontext opens and owns it.
+  `wrapBetterSqlite(raw)`, so gt no longer opens a raw handle on a journal
+  snapshot — treecontext opens it, and gt closes what the door returned.
   - **Node floor `>= 24.16`** (was 22.17). Node 22's `node:sqlite` warns on
     every load and has an older API; 24.16 is also treecontext's floor.
   - **treecontext floor `>= 0.1.0-beta.3`**, declared on both optional peer
@@ -31,6 +31,50 @@ private beta line.
     every query after. New scenario in `building-the-picture.feature`.
   - CI: the Node 22 lane is replaced by an exact 24.16.0 lane so the floor
     is witnessed; the tarball smoke no longer approves any install script.
+- **A reader that stops early is not a failure.** `gt report | head` used to
+  crash with an unhandled `EPIPE` and exit 1, which failed a pipeline under
+  `pipefail`. A closed pipe is now ignored and the run finishes under its own
+  code: an answer stays 0, a refusal stays 2, a failure stays 1, and a refresh
+  still builds its picture. Any other write error, such as a full disk, exits 1.
+- **An interrupted refresh no longer leaks a copy of the store.** A refresh
+  killed partway left its snapshot in the temp directory, the size of the store,
+  and nothing removed it. The snapshot's directory now names its owner's pid and
+  the next refresh removes every snapshot whose owner has gone, along with any
+  partial picture files. Snapshots an earlier version left carry no pid, so they
+  stay until the OS clears them: `gt-journal-*` in the temp directory is safe to
+  delete while no refresh runs. The suite also removes its own sandbox projects,
+  which used to pile up at about 60 MB per run.
+- **Three more answers that used to be crashes or wrong directions.** A Node
+  below the floor is refused with exit 2, naming the floor, instead of crashing
+  on a missing `node:sqlite`. Node 22, which used to run with a warning on every
+  load, is now refused too. A picture file that is damaged, empty, or missing is
+  a refusal saying a refresh rebuilds it, instead of a raw stack and exit 1. And
+  `gt invariant` after a refresh that could not read a named journal points at
+  the refresh notes, instead of telling the user to name a journal.
+- **A read-only journal store is read.** The snapshot kept the source's mode, so
+  a store at mode 0400 failed the refresh with "attempt to write a readonly
+  database" and marked the picture broken. The copy is now always writable.
+- **An adversarial pass over the failure ladder added witnesses where mutants
+  survived:** the write transaction and a failed write leaving the prior picture
+  intact, the read-only query handle, rollback-journal mode, the generation
+  cross-check, entries still in a live writer's write-ahead log, a store written
+  by a real older treecontext, snapshot cleanup after a real interruption, and
+  the too-old and not-installed teachings as the report prints them.
+  The tarball smoke now lights the journal under `treecontext-mcp`, the only name
+  a registry consumer has, which no lane exercised before.
+- **The development dependencies move to their latest releases:** TypeScript
+  7, `@types/node` 26, oxlint 1.92, the suite on treecontext-mcp 0.1.0-beta.3.1,
+  and the CI actions at v7. There is still no runtime dependency.
+  - **`index.js` and the modules its declarations reach export by name.**
+    TypeScript 7 declares `module.exports = {...}` as a const, which would have
+    stopped a consumer's `r: GtRefusal` from compiling, and beside a typedef it
+    emits an `export =` that a TypeScript 5 consumer with library checks on
+    rejects (TS2309). The named form keeps both working. The runtime exports are
+    unchanged. The tarball smoke now compiles a consumer against the shipped
+    declarations under TypeScript 7 and 5.9, and pipes the report to a reader
+    that has gone.
+  - `build:types` passes `--ignoreConfig`, which TypeScript 7 requires when
+    files are named beside a `tsconfig.json`.
 
 ## 0.1.0 (public beta)
 
