@@ -534,7 +534,7 @@ async function runRefresh(src, refreshedAt) {
   for (const o of outlineList) {
     const ok = jkey(o.file, o.name);
     if (verdicts.series.has(ok)) continue;
-    /** @type {Map<string, boolean>} date → all-passed so far */
+    /** @type {Map<string, {passed: boolean, unmet: boolean}>} date → all rows so far */
     const byDate = new Map();
     for (const [sk, sv] of verdicts.series) {
       /** @type {[string, string]} */
@@ -547,13 +547,24 @@ async function runRefresh(src, refreshedAt) {
       const [sf, st] = parsed;
       if (sf !== o.file || !st.startsWith(`${o.name} [`)) continue;
       for (const v of sv) {
-        byDate.set(v.date, (byDate.get(v.date) ?? true) && v.status === 'passed');
+        const sofar = byDate.get(v.date) ?? { passed: true, unmet: true };
+        byDate.set(v.date, {
+          passed: sofar.passed && v.status === 'passed',
+          unmet: sofar.unmet && v.status === 'unmet',
+        });
       }
     }
     if (byDate.size > 0) {
       verdicts.series.set(ok, [...byDate.entries()]
         .sort((a, b) => compareCodePoints(a[0], b[0]))
-        .map(([date, ok2]) => ({ date, status: ok2 ? 'passed' : 'failed' })));
+        // A need tag on an outline reaches every row, so a host that
+        // lacks the need writes `unmet` for all of them: the base keeps
+        // that word — recording it as `failed` would state a failure no
+        // run ever saw. Any other mix stays not-green as `failed`.
+        .map(([date, all]) => ({
+          date,
+          status: all.passed ? 'passed' : all.unmet ? 'unmet' : 'failed',
+        })));
     }
   }
   const dilution = computeDilution({

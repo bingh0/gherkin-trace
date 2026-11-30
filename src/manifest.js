@@ -4,7 +4,10 @@ const path = require('node:path');
 
 /** @typedef {{ file: string, title: string, status: string }} ManifestRow */
 
-const STATUSES = new Set(['passed', 'failed', 'skipped', 'todo', 'unbound']);
+// `unmet` (gnt/gct 0.13.0): the scenario's tag names a need of the host,
+// and the host that wrote this account lacked it — not run there, and
+// not a failure. It is a status of its own, never folded into `skipped`.
+const STATUSES = new Set(['passed', 'failed', 'skipped', 'todo', 'unbound', 'unmet']);
 const FORMAT = 1;
 
 /**
@@ -15,7 +18,7 @@ const FORMAT = 1;
  * corpus root here. A bare-row account keeps its rows verbatim as
  * root-relative (the pre-declaration reading). A zero-byte file is a true
  * account of a run that registered nothing. A malformed line or an
- * unknown declared format throws — a corrupt account must fail the
+ * unknown declared format or an unknown status throws — a corrupt account must fail the
  * refresh loudly, never silently narrow the binding picture.
  * @param {string} absPath @param {string} root @returns {ManifestRow[]}
  */
@@ -47,10 +50,18 @@ function readManifest(absPath, root) {
       continue;
     }
     if (typeof row.file !== 'string' || typeof row.title !== 'string'
-      || typeof row.status !== 'string' || !STATUSES.has(row.status)) {
+      || typeof row.status !== 'string') {
       throw new Error(
         `${absPath}:${i + 1}: run manifest row must be {file, title, status} `
         + `with status one of ${[...STATUSES].join('|')}`);
+    }
+    if (!STATUSES.has(row.status)) {
+      // Named apart from a malformed row: a status this tool has not been
+      // taught is a newer runner's word, and guessing its meaning would
+      // misstate the scenario — the remedy is a newer gherkin-trace.
+      throw new Error(
+        `${absPath}:${i + 1}: binding status row carries the status `
+        + `${JSON.stringify(row.status)}; this tool reads ${[...STATUSES].join('|')}`);
     }
     const file = declared
       ? path.relative(root, path.resolve(manifestDir, row.file)).split(path.sep).join('/')

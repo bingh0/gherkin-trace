@@ -30,6 +30,7 @@
 {"file":"features/answering-scripts.feature","title":"Node 25.0.0 answers the version with exit code 0 [6]","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"Queries and the report answer zero over a healthy picture","status":"passed"}
 {"file":"features/answering-scripts.feature","title":"The report on a picture damaged inside is a refusal","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A binding status row with an unknown status fails the refresh loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A binding status source declaring an unknown format fails the refresh loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A binding status source that declares its format is read","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A crashed refresh leaves the picture marked broken","status":"passed"}
@@ -48,6 +49,7 @@
 {"file":"features/building-the-picture.feature","title":"A request to edit a feature file to fix an orphan is refused naming its owner [1]","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A request to mark a scenario as reviewed is refused naming its owner [3]","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A request to write a note into the journal is refused naming its owner [2]","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A scenario its host could not run keeps that status in the picture","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A scenario the runner never saw is flagged, never blank","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A second refresh during a running refresh is refused","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"An empty corpus is a true stated state","status":"passed"}
@@ -83,10 +85,12 @@
 {"file":"features/dilution.feature","title":"A declared edit carries pointers to its discussion","status":"passed"}
 {"file":"features/dilution.feature","title":"A declared edit outranks a never-run scenario","status":"passed"}
 {"file":"features/dilution.feature","title":"A deletion confirmation retires at the corpus's next recorded run","status":"passed"}
+{"file":"features/dilution.feature","title":"A failure before the host could not run the scenario stays in the span","status":"passed"}
 {"file":"features/dilution.feature","title":"A growing assertion count is never a mass signal","status":"passed"}
 {"file":"features/dilution.feature","title":"A quiet edit is flagged as changed without traced discussion","status":"passed"}
 {"file":"features/dilution.feature","title":"A retitle in a shedding commit does not restart the series","status":"passed"}
 {"file":"features/dilution.feature","title":"A reviewed scenario deleted without sanction is a quiet removal","status":"passed"}
+{"file":"features/dilution.feature","title":"A run the host could not make never spends a sanction","status":"passed"}
 {"file":"features/dilution.feature","title":"A sanction entry is itself review provenance","status":"passed"}
 {"file":"features/dilution.feature","title":"A sanction entry without a direction is malformed","status":"passed"}
 {"file":"features/dilution.feature","title":"A sanction violation ranks with breaches","status":"passed"}
@@ -97,6 +101,8 @@
 {"file":"features/dilution.feature","title":"A timeline asked for an unknown title is a refusal","status":"passed"}
 {"file":"features/dilution.feature","title":"An edit covered by one of several live sanctions confirms exactly once","status":"passed"}
 {"file":"features/dilution.feature","title":"An edit outside every live sanction's direction is a violation","status":"passed"}
+{"file":"features/dilution.feature","title":"An edit while the host could not run the scenario couples to the return to green","status":"passed"}
+{"file":"features/dilution.feature","title":"An outline its host could not run is not recorded as failing","status":"passed"}
 {"file":"features/dilution.feature","title":"An unsanctioned edit coupled to a verdict flip is sighted","status":"passed"}
 {"file":"features/dilution.feature","title":"An untouched sanction stands as an unconsumed notice","status":"passed"}
 {"file":"features/dilution.feature","title":"Deleting Examples rows sheds assertion mass","status":"passed"}

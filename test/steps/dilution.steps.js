@@ -226,6 +226,61 @@ module.exports = (reg) => {
     assert.strictEqual(item.tier, 'verdict-coupled');
   });
 
+  // --- runs a host could not make (`unmet`) ---------------------------------
+
+  define(/^the reviewed scenario "([^"]+)" passing at the recorded run dated "([^"]+)"$/,
+    async (w, title, date) => {
+      await baseWorld(w, title);
+      recordRun(w, {}, date);
+    });
+
+  define(/^the recorded run dated "([^"]+)" shows its host could not run it$/, (w, date) => {
+    recordRun(w, { [w.title]: 'unmet' }, date);
+  });
+
+  define(/^the sighting states that no run in the span recorded a failure$/, (w) => {
+    const hit = findSignal(w, w.title, 'verdict-coupled edit');
+    assert.deepStrictEqual(hit.evidence.spanStatuses, ['unmet']);
+    assert.ok(String(hit.evidence.statement).includes('no failure was recorded in the span'),
+      `the sighting reads as a failure: "${hit.evidence.statement}"`);
+  });
+
+  define(/^the sighting states that the edit fell in a failing span$/, (w) => {
+    const hit = findSignal(w, w.title, 'verdict-coupled edit');
+    assert.deepStrictEqual(hit.evidence.spanStatuses, ['failed', 'unmet']);
+    assert.ok(String(hit.evidence.statement).includes('during a failing span'),
+      `a recorded failure was discounted: "${hit.evidence.statement}"`);
+  });
+
+  define(/^the recorded run dated "([^"]+)" shows its host could run none of its rows$/,
+    (w, date) => {
+      recordOutlineRun(w, date, 'unmet');
+    });
+
+  define(/^the outline's timeline records the run dated "([^"]+)" as one its host could not make$/,
+    (w, date) => {
+      const tl = outlineVerdicts(w);
+      const run = tl.find((e) => e.at.startsWith(date));
+      assert.ok(run, `no verdict dated ${date} in ${JSON.stringify(tl)}`);
+      assert.strictEqual(run.status, 'unmet');
+    });
+
+  define(/^the outline's timeline records no failing run$/, (w) => {
+    const tl = outlineVerdicts(w);
+    // The earlier all-passed run must be there too: an empty timeline
+    // would hold no failing run either.
+    assert.ok(tl.some((e) => e.status === 'passed'), 'the passing run is missing');
+    assert.ok(!tl.some((e) => e.status === 'failed'),
+      `a failure no run saw was recorded: ${JSON.stringify(tl)}`);
+  });
+
+  /** @param {Record<string, any>} w */
+  function outlineVerdicts(w) {
+    const node = findScenario(w, w.title);
+    return /** @type {Array<{at: string, event: string, status: string}>} */ (
+      node.data.dilutionTimeline ?? []).filter((e) => e.event === 'verdict');
+  }
+
   define(/^the reviewed scenario "([^"]+)" passing at every recorded run$/,
     async (w, title) => {
       await baseWorld(w, title, { thens: 4 });
@@ -323,12 +378,12 @@ module.exports = (reg) => {
     W.writeFile(w, w.featureFile, lines.join('\n') + '\n');
   }
 
-  /** @param {Record<string, any>} w @param {string} date */
-  function recordOutlineRun(w, date) {
+  /** @param {Record<string, any>} w @param {string} date @param {string} [status] */
+  function recordOutlineRun(w, date, status = 'passed') {
     const rows = [];
     for (let i = 1; i <= w.outlineRows; i++) {
       rows.push(JSON.stringify({
-        file: w.featureFile, title: `${w.title} [${i}]`, status: 'passed',
+        file: w.featureFile, title: `${w.title} [${i}]`, status,
       }));
     }
     W.writeFile(w, 'run-manifest.ndjson', rows.join('\n') + '\n');

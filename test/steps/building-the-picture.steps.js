@@ -179,6 +179,18 @@ module.exports = (reg) => {
     W.writeManifest(w, { omit: [w.omitted] });
   });
 
+  define(/^a corpus scenario whose binding status row reads "([^"]+)"$/, (w, status) => {
+    W.writeFeatures(w, 1, 3);
+    w.hostBound = w.scenarios[1].title;
+    W.writeManifest(w, { declare: 1, statuses: { [w.hostBound]: status } });
+  });
+
+  define(/^a project whose binding status holds a row with the status "([^"]+)"$/,
+    (w, status) => {
+      W.writeFeatures(w, 1, 3);
+      W.writeManifest(w, { declare: 1, statuses: { [w.scenarios[1].title]: status } });
+    });
+
   define(/^a project with (\d+) scenarios whose binding status opens with its format declaration$/,
     (w, count) => {
       W.writeFeatures(w, 2, Number(count));
@@ -461,6 +473,39 @@ module.exports = (reg) => {
     assert.notStrictEqual(w.flag, null);
     assert.notStrictEqual(w.flag, '');
   });
+
+  define(/^the picture shows that scenario with the binding status "([^"]+)"$/, (w, status) => {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    const d = W.dump(w);
+    const scenarios = d.nodes.filter((n) => n.kind === 'scenario');
+    assert.strictEqual(scenarios.length, 3);
+    for (const s of scenarios) {
+      const data = /** @type {{title: string, bindingStatus: unknown}} */ (s.data);
+      // The row's own word, and its neighbours untouched by it.
+      assert.strictEqual(data.bindingStatus,
+        data.title === w.hostBound ? status : 'passed', `${data.title}: wrong binding status`);
+    }
+    assert.strictEqual(w.result.unmatchedManifestRows, 0);
+  });
+
+  define(/^that scenario is not flagged as never run$/, (w) => {
+    const list = gt.queryAttention({ root: w.dir });
+    assert.ok(!list.items.some((/** @type {{title?: string, tier: string}} */ i) =>
+      i.title === w.hostBound && i.tier === 'never-run'),
+      'a scenario with a row of its own was ranked as never run');
+  });
+
+  define(/^the refresh fails naming the status "([^"]+)" and the statuses this tool reads$/,
+    (w, status) => {
+      assert.ok(w.error instanceof gt.GtRefreshFailure,
+        `expected a refresh failure, got ${w.error}`);
+      assert.ok(w.error.message.includes(`the status "${status}"`),
+        `failure "${w.error.message}" does not name the unknown status`);
+      for (const known of ['passed', 'failed', 'skipped', 'todo', 'unbound', 'unmet']) {
+        assert.ok(w.error.message.includes(known),
+          `failure "${w.error.message}" does not name the status "${known}" as read`);
+      }
+    });
 
   define(/^the picture links all (\d+) scenarios to their binding status$/, (w, n) => {
     assert.ok(w.result, `refresh failed: ${w.error}`);

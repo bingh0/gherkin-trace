@@ -7,13 +7,13 @@ where spec lacks traceable intent, and a human can see where their scarce
 review attention is actually needed.
 
 **Status: contract complete.** The reviewed contract is 12 UAT-tier feature
-files — 132 authored scenarios, 135 after outline expansion (2 outlines) —
+files — 160 authored scenarios, 172 after outline expansion (4 outlines) —
 produced by [/scope](https://github.com/bingh0/gherkin-node-test) structured
 scoping interviews: the founding eight files human-ratified file by file, the
 later families ratified as conversation rulings with the journal as the
 record (the human reads no gt feature files — the tool's own working method).
 One design-tier file sits outside the reviewed contract
-(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 188/188. `run-manifest.ndjson` at the repo root is the committed
+(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 225/225. `run-manifest.ndjson` at the repo root is the committed
 account of the last run — the same artifact gt joins against in host
 projects, dogfooded from this repo's first commit.
 
@@ -226,10 +226,49 @@ dark. "Cannot tell" is always said, never converted to "all clear".
 NDJSON, one row per scenario. gnt/gct >= 0.9.0 write a first line
 `{"run-manifest":1}` — the declared format; 0.8.0 files carry bare rows only,
 and gt reads both. Rows are `{"file","title","status"}`, with `status` one of
-`passed` / `failed` / `skipped` / `todo` / `unbound`. Declared-format rows
-resolve relative to the manifest file's own location; bare rows join verbatim
-as root-relative. An unknown declared format fails the refresh loudly, naming
-both formats and the file — a corrupt account must not be read as a thin one.
+`passed` / `failed` / `skipped` / `todo` / `unbound` / `unmet`. Declared-format
+rows resolve relative to the manifest file's own location; bare rows join
+verbatim as root-relative. An unknown declared format fails the refresh
+loudly, naming both formats and the file — a corrupt account must not be read
+as a thin one. A row with a status gt has not been taught fails the same way,
+naming the status and the ones gt reads: the remedy is a newer gherkin-trace,
+never a guess at the word's meaning.
+
+gt reads run manifests written by gnt/gct 0.8 through 0.13.
+
+**`unmet` (gnt/gct 0.13.0).** A scenario's tag can name a need of the host,
+which the project declares once with a check. On a host that lacks the need
+the scenario is not run, the run is still green, and the row reads `unmet`.
+**A project needs gherkin-trace 0.3.0 or later before it adopts need tags** —
+0.2.0 and older refuse a manifest that holds the status. A project with no
+need tag never sees it. What gt does with it:
+
+- The picture shows the row's own word. An `unmet` scenario has a row, so it
+  is not "never run".
+- **`unmet` is never green.** It spends no sanction, and a span of `unmet`
+  runs is a not-green span like a span of `skipped` ones: an unsanctioned
+  edit to a reviewed scenario inside it, followed by a pass, is sighted as a
+  verdict-coupled edit. The sighting lists the statuses the span's runs
+  recorded, and says so in words when none of them was a failure.
+- An outline whose rows are all `unmet` is recorded as `unmet`, not as failed.
+- Manifests differ between hosts that differ in what they have, and gt reads
+  the committed manifest's history as the scenario's verdicts. A manifest
+  committed from a host that lacks a need turns `passed` rows into `unmet`
+  ones, and gt cannot tell that from any other reason. **Commit the manifest
+  from the host the project declares to have everything**: a manifest
+  written there never holds `unmet`, and these sightings do not arise.
+
+`unmet` is read strictly for now, and a later release will narrow it. The
+strict reading cannot tell two things apart: a scenario that has needed
+something of its host since before it last passed, whose manifest was simply
+committed from a host without it; and a scenario that gained its need tag in
+the same stretch of history as the edit. The first is the host's doing and
+says nothing about the edit. The second can hide a failure that was never
+recorded. The need is named in the feature file's tag, and gt already reads
+every old revision of the feature files, so it can see which of the two
+happened: the first will stop raising an edit's rank, the second will keep
+doing so. Nothing a project writes changes for this, and the change only
+removes sightings.
 
 ### The fence (`OUT-OF-SCOPE.md`)
 

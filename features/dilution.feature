@@ -52,6 +52,43 @@ Feature: Spec dilution
     Then the dilution sighting carries the assertion count series across both titles
     And the sighting cites the identity thread
 
+  # Runs a host could not make — never green, and never a recorded failure
+
+  Scenario: An edit while the host could not run the scenario couples to the return to green
+    Given the reviewed scenario "Refund a cancelled order" passing at the recorded run dated "2026-08-01"
+    And the recorded run dated "2026-08-02" shows its host could not run it
+    And a commit dated "2026-08-03" reworded its Then steps
+    And the recorded run dated "2026-08-04" shows it passing
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting names the commit dated "2026-08-03" and the verdict flip
+    And the sighting states that no run in the span recorded a failure
+    And the sighting ranks at the verdict-coupled tier
+
+  Scenario: A failure before the host could not run the scenario stays in the span
+    Given the reviewed scenario "Refund a cancelled order" failing at the recorded run dated "2026-08-01"
+    And the recorded run dated "2026-08-02" shows its host could not run it
+    And a commit dated "2026-08-03" reworded its Then steps
+    And the recorded run dated "2026-08-04" shows it passing
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting names the commit dated "2026-08-03" and the verdict flip
+    And the sighting states that the edit fell in a failing span
+
+  Scenario: A run the host could not make never spends a sanction
+    Given the fence sanctions a change to "Refund a cancelled order" with direction "rewords" in an entry dated "2026-08-02"
+    And a commit dated "2026-08-03" reworded its Then steps
+    And the recorded run dated "2026-08-04" shows its host could not run it
+    When a refresh runs
+    Then the sanction is not spent
+
+  Scenario: An outline its host could not run is not recorded as failing
+    Given the reviewed scenario outline "Retry gives up after the configured attempts" passing at every recorded run
+    And the recorded run dated "2026-08-04" shows its host could run none of its rows
+    When a refresh runs
+    Then the outline's timeline records the run dated "2026-08-04" as one its host could not make
+    And the outline's timeline records no failing run
+
   # Absorbed edit tiers — reviewed-then-changed vocabulary carried over
 
   Scenario: A quiet edit is flagged as changed without traced discussion

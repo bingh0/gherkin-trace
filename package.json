@@ -1,6 +1,6 @@
 {
   "name": "gherkin-trace",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Traceability projection for agent-authored BDD corpora — joins feature files, binding status, and the conversation journal into one queryable picture of intent coverage, review provenance, and drift.",
   "license": "MIT",
   "author": "Bing Ho <reps-attic-riot@duck.com>",

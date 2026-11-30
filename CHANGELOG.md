@@ -4,6 +4,42 @@
 guarantee in either direction between beta releases. 0.0.x was the
 private beta line.
 
+## 0.3.0 (public beta)
+
+- **The run manifest's sixth status, `unmet`, is read.** gnt and gct 0.13.0
+  let a scenario's tag name a need of the host; on a host that lacks it the
+  scenario is not run, the run is green, and the row reads `unmet`. 0.2.0 and
+  older refuse a manifest that holds the status, so **a project needs
+  gherkin-trace 0.3.0 before it adopts need tags**. gt now reads manifests
+  written by gnt/gct 0.8 through 0.13; the peer range is unchanged, and a
+  project with no need tag sees no difference.
+  - The picture carries the row's own word; an `unmet` scenario is not
+    "never run".
+  - **`unmet` is never green**: it spends no sanction, and it belongs to a
+    not-green span as `skipped`, `todo` and `unbound` do. An unsanctioned
+    edit to a reviewed scenario in a span of `unmet` runs that ends in a pass
+    is a verdict-coupled edit. This is the strict reading, taken on purpose:
+    a need tag must not be a quieter road than a skip tag. The cost is a
+    sighting when the only cause was a manifest committed from a host that
+    lacks the need; the README says how a project avoids it.
+  - A verdict-coupled sighting's evidence gains `spanStatuses`, the statuses
+    the span's runs recorded, and its statement says so when none of them
+    was a failure. Pictures holding such a sighting change by that field.
+  - An outline whose rows are all `unmet` is recorded as `unmet` in its
+    verdict history. It used to fold to `failed`, as every outline that did
+    not wholly pass does.
+  - **Planned next: tell the host's doing from the edit's.** The strict
+    reading ranks an edit the same whether the scenario has long needed
+    something its host lacks, or gained its need tag alongside the edit —
+    and only the second can hide a failure no run recorded. The need is
+    named in the feature file, whose history gt already reads, so a later
+    release will stop raising an edit's rank in the first case and keep
+    raising it in the second. It will only remove sightings, and it asks
+    nothing new of a project.
+- **A row with an unknown status has its own failure**, naming the status
+  and the ones gt reads, where it used to be reported as a malformed row.
+  The refresh fails loudly as before.
+
 ## 0.2.0 (public beta)
 
 - **The SQLite driver is Node's built-in `node:sqlite`; there is no native

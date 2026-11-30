@@ -454,13 +454,25 @@ function computeDilution({ corpus, timelines, massSeries, closed, verdicts, sanc
       }
       const coupled = judged.filter((j) => !j.violation && j.coveredBy === null
         && (spanStart === null || j.date > spanStart) && j.date < runSeries[i].date);
+      // What the span's runs actually recorded. `unmet` (the host that
+      // wrote the account lacked a need the scenario's tag names) is not
+      // green and so belongs to the span, but a span of nothing else is a
+      // host that could not run the scenario, not a failure anyone saw:
+      // the sighting says so, and the reader discounts it at a glance.
+      const spanStatuses = [...new Set(runSeries.slice(start, i).map((v) => v.status))]
+        .sort(compareCodePoints);
+      const hostOnly = spanStatuses.length === 1 && spanStatuses[0] === 'unmet';
       for (const j of coupled) {
         mine.push({
           signal: 'verdict-coupled edit',
           evidence: {
             commit: j.commit, at: j.date, direction: j.direction,
             flippedGreenAt: runSeries[i].date,
-            statement: 'a reviewed-text change during a failing span couples to the flip to green',
+            spanStatuses,
+            statement: hostOnly
+              ? 'a reviewed-text change while no recorded run could run the scenario on its host '
+                + 'couples to the return to green — no failure was recorded in the span'
+              : 'a reviewed-text change during a failing span couples to the flip to green',
           },
         });
       }

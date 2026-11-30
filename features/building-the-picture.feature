@@ -109,6 +109,18 @@ Feature: Building the picture
     Then the scenario is flagged as never run
     And the flag is distinct from an empty binding column
 
+  Scenario: A scenario its host could not run keeps that status in the picture
+    Given a corpus scenario whose binding status row reads "unmet"
+    When a refresh runs
+    Then the picture shows that scenario with the binding status "unmet"
+    And that scenario is not flagged as never run
+
+  Scenario: A binding status row with an unknown status fails the refresh loudly
+    Given a project whose binding status holds a row with the status "exploded"
+    When a refresh runs
+    Then the refresh fails naming the status "exploded" and the statuses this tool reads
+    And the failure names the binding status file
+
   Scenario: A binding status source that declares its format is read
     Given a project with 6 scenarios whose binding status opens with its format declaration
     When a refresh runs
