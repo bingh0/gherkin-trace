@@ -137,9 +137,13 @@ function queryDilution(title, opts = {}) {
   const p = load(opts);
   const dark = /** @type {string[]} */ (p.meta.dark ?? []);
   if (dark.includes('dilution signals')) {
-    throw new GtRefusal(
-      'dilution signals are dark — no readable change history this refresh; '
-      + 'a refresh inside a git repository restores them.');
+    const absent = /** @type {string[]} */ (p.meta.absent ?? []);
+    // Dark for one of two reasons, and the refusal names the one that holds.
+    throw new GtRefusal(absent.includes('change history')
+      ? 'dilution signals are dark — no readable change history this refresh; '
+        + 'a refresh inside a git repository restores them.'
+      : 'dilution signals are dark — the history moved while the last refresh was reading it; '
+        + 'another refresh restores them.');
   }
   const carriers = p.nodes.filter((n) => n.kind === 'scenario' || n.kind === 'outline')
     .map((n) => ({

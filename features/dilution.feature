@@ -99,6 +99,226 @@ Feature: Spec dilution
     Then a dilution sighting names the commit dated "2026-08-03" and the verdict flip
     And the sighting ranks at the verdict-coupled tier
 
+  # Order is the order of commits, never of their dates
+
+  Scenario: A history whose commits all carry one second still shows an edit coupled to the flip
+    Given the reviewed scenario "Refund a cancelled order" in a history rebased so that every commit carries the same second
+    And in that history it passed, then failed, then its Then steps were reworded, then it passed
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting names the rewording commit and the verdict flip
+    And the sighting ranks at the verdict-coupled tier
+
+  Scenario: An edit committed before the failure, in the same second, does not couple to the flip
+    Given the reviewed scenario "Refund a cancelled order" in a history rebased so that every commit carries the same second
+    And in that history it passed, then its Then steps were reworded, then it passed, then failed, then passed
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then no verdict-coupled sighting fires
+
+  Scenario: A backdated edit is placed where it was committed
+    Given the reviewed scenario "Refund a cancelled order" passing at the recorded run dated "2026-08-02" and failing at the one dated "2026-08-03"
+    And a commit made after that failing run, and dated "2026-08-01", reworded its Then steps
+    And the recorded run dated "2026-08-04" shows it passing
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting names the rewording commit and the verdict flip
+
+  Scenario Outline: A sanctioned edit and a passing run in one second are read in the order they were committed: the run <where>
+    Given the fence sanctions a change to "Refund a cancelled order" with direction "rewords" in an entry dated "2026-08-02"
+    And a commit reworded its Then steps, with a passing run recorded in the same second and <where> it
+    When a refresh runs
+    Then <outcome>
+
+    Examples:
+      | where  | outcome                 |
+      | after  | the sanction is spent     |
+      | before | the sanction is not spent |
+
+  Scenario: A passing run recorded in the very commit of a sanctioned edit spends the sanction
+    Given the fence sanctions a change to "Refund a cancelled order" with direction "rewords" in an entry dated "2026-08-02"
+    And one commit both reworded its Then steps and recorded it passing
+    When a refresh runs
+    Then the sanction is spent
+    And a confirmation states the sanctioned change landed as ruled
+    And the confirmation names that one commit as the edit and as the spending run
+
+  Scenario: A second sanctioned edit in the very commit of the spending run is covered
+    Given the fence sanctions a change to "Refund a cancelled order" with direction "rewords" in an entry dated "2026-08-02"
+    And a commit dated "2026-08-03" reworded its Then steps
+    And one commit both reworded its Then steps again and recorded it passing
+    When a refresh runs
+    Then a confirmation states the sanctioned change landed as ruled
+    And "Refund a cancelled order" is marked reviewed
+
+  Scenario: An edit in the very commit of the run that returns to green couples to the flip
+    Given the reviewed scenario "Refund a cancelled order" passing at the recorded run dated "2026-08-01" and failing at the one dated "2026-08-02"
+    And one commit both reworded its Then steps and recorded it passing
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting names the rewording commit and the verdict flip
+    And the sighting ranks at the verdict-coupled tier
+
+  Scenario: An edit in the very commit of the last passing run before a failure does not couple to the flip
+    Given the reviewed scenario "Refund a cancelled order" with no run recorded yet
+    And one commit both reworded its Then steps and recorded it passing
+    And the recorded run dated "2026-08-04" shows it failing
+    And the recorded run dated "2026-08-05" shows it passing
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then no verdict-coupled sighting fires
+    And the edits report at the quiet-edit tier
+
+  Scenario: A deletion confirmation lives through the run recorded in the very commit of the deletion
+    Given a sanctioned deletion committed together with a recorded run over the corpus
+    When a refresh runs
+    Then a confirmation states the sanctioned deletion landed as ruled
+    And the picture records the sanctioned deletion as not yet retired
+
+  Scenario: A deletion confirmation that lived through its own commit's run retires at the next recorded run
+    Given a sanctioned deletion committed together with a recorded run over the corpus
+    And a later commit recorded another run over the corpus
+    When the attention list is asked for
+    Then the deletion confirmation no longer appears
+    And the picture records the sanctioned deletion as retired
+
+  Scenario: An edit against a live sanction's direction, made before the run that spends it, is a violation
+    Given the fence sanctions a change to "Refund a cancelled order" with direction "rewords" in an entry dated "2026-08-02"
+    And a commit dated "2026-08-03" reworded its Then steps
+    And a commit dated "2026-08-04" dropped one of its Then steps
+    And the next recorded run shows it passing
+    When a refresh runs
+    Then the dropping commit is sighted as a violation of the entry sanctioning "rewords"
+    And a confirmation states the sanctioned change landed as ruled
+    And no assertion-decline sighting fires
+
+  Scenario Outline: A second edit made after the spending run, in the sanctioned edit's own second, is not covered: reviewed by <review>
+    Given "Refund a cancelled order" reviewed by <review>, with rewords to it sanctioned in the fence
+    And in one second its Then steps were reworded, it passed, they were reworded again, and it passed again
+    When the attention list is asked for
+    Then the later edit is sighted at the quiet-edit tier
+    And no confirmation fires for it
+
+    Examples:
+      | review                |
+      | a journal ruling      |
+      | the fence entry alone |
+
+  Scenario: A sanctioned edit to a scenario a journal ruling reviewed is voiced by its confirmation, not as a quiet edit
+    Given "Refund a cancelled order" reviewed by a journal ruling, with rewords to it sanctioned in the fence
+    And a commit dated "2026-08-04" reworded its Then steps
+    And the next recorded run shows it passing
+    When the attention list is asked for
+    Then the scenario is listed at the confirmation tier and not as a quiet edit
+
+  Scenario: A backdated edit committed after the spending run is not covered by the spent sanction
+    Given the fence entry dated "2026-08-02" sanctioning rewords to "Refund a cancelled order" was spent at a green dated "2026-08-05"
+    And a later commit, dated "2026-08-03", reworded its Then steps again
+    When a refresh runs
+    Then the later edit is sighted at the quiet-edit tier
+    And no confirmation fires for it
+
+  Scenario: Two sanctioned drops, the later one backdated, are not reported as shed assertions
+    Given the fence sanctions drops from "Refund a cancelled order", a scenario of 4 assertions, in an entry dated "2026-08-02"
+    And a commit dated "2026-08-04" dropped one of its Then steps
+    And a later commit, dated "2026-08-03", dropped another
+    And the next recorded run shows it passing
+    When a refresh runs
+    Then no assertion-decline sighting fires
+    And a confirmation states the sanctioned change landed as ruled
+
+  Scenario: An unsanctioned shed after a sanctioned drop was spent is still sighted
+    Given the fence sanctions drops from "Refund a cancelled order", a scenario of 4 assertions, in an entry dated "2026-08-02"
+    And a commit dated "2026-08-04" dropped one of its Then steps
+    And the next recorded run shows it passing
+    And a commit dated "2026-08-06" dropped one of its Then steps
+    When a refresh runs
+    Then the shed is sighted with the count series 3, 2
+    And the sighting ranks at the assertion-decline tier
+
+  Scenario: A confirmation retires at a later run that shares the spending run's second
+    Given a confirmation whose spending green was followed, in the same second, by another recorded run
+    When the attention list is asked for
+    Then the confirmation no longer appears
+    And the timeline for its scenario still records the consumed sanction
+
+  Scenario: A sanctioned drop is not reported as shed assertions because an earlier sanctioned edit shares its second
+    Given the fence sanctions adding to and dropping from "Refund a cancelled order" in one entry dated "2026-08-02"
+    And in one second an assertion was added, then one was dropped, then it passed
+    When a refresh runs
+    Then no assertion-decline sighting fires
+    And a confirmation states the sanctioned change landed as ruled
+
+  Scenario: A deletion confirmation retires at a run recorded in the deletion's own second, after it
+    Given a sanctioned deletion and, in the same second and after it, a recorded run over the corpus
+    When the attention list is asked for
+    Then the deletion confirmation no longer appears
+    And the picture records the sanctioned deletion as retired
+
+  Scenario: A deletion confirmation retires at a later run in another manifest, though that run is backdated
+    Given a sanctioned deletion committed after a run recorded in the root manifest
+    And a later run, dated before that one, recorded in a manifest beside the feature file
+    When a refresh runs with no binding status named
+    And the attention list is asked for
+    Then the deletion confirmation no longer appears
+    And the picture records the sanctioned deletion as retired
+
+  Scenario: A scenario's verdicts read from two manifests are read in the order they were committed, though the runs are backdated
+    Given the reviewed scenario "Refund a cancelled order" whose runs are recorded in two manifests, one at the root and one beside its feature file
+    And the manifest at the root shows it passing at a run dated "2026-08-05"
+    And the manifest beside its feature file shows it failing at a later run, dated "2026-08-04"
+    And a commit dated "2026-08-06" reworded its Then steps
+    And the manifest at the root shows it passing at a later run, dated "2026-08-03"
+    And the manifest beside its feature file shows it passing at a run dated "2026-08-07"
+    And no sanction in the fence covers the edit
+    When a refresh runs with no binding status named
+    Then a dilution sighting names the commit dated "2026-08-06" as the edit and the run dated "2026-08-03" as the flip
+    And the sighting ranks at the verdict-coupled tier
+
+  Scenario: Two runs of an outline committed in the same second are two runs
+    Given the reviewed scenario outline "Retry gives up after the configured attempts" passing at every recorded run
+    And two more runs recorded in one second: every row passing, then one row failing
+    When a refresh runs
+    Then the outline's timeline shows those two runs apart, the first passing and the second failing
+
+  Scenario: Runs of an outline that recorded different rows, committed in the same second, keep their order
+    Given the reviewed scenario outline "Retry gives up after the configured attempts" passing at every recorded run
+    And its Examples rows fell from 5 to 3 in a commit dated "2026-08-04"
+    And two more runs recorded in one second: one without its first row and with a row failing, then every row passing
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting carries the row count series 5, 3
+
+  Scenario: A failing span inside a shallow clone is read though its commits share the boundary commit's second
+    Given the reviewed scenario "Refund a cancelled order" in a history rebased so that every commit carries the same second
+    And in that history it passed, then failed, then its Then steps were reworded, then it passed
+    And that history is readable only from the commit before the first of those runs
+    And no sanction in the fence covers the edit
+    When a refresh runs
+    Then a dilution sighting names the rewording commit and the verdict flip
+
+  Scenario: The timeline follows the history when an edit is backdated, and each run names its commit
+    Given the reviewed scenario "Refund a cancelled order" passing at the recorded run dated "2026-08-02" and failing at the one dated "2026-08-03"
+    And a commit made after that failing run, and dated "2026-08-01", reworded its Then steps
+    And the recorded run dated "2026-08-04" shows it passing
+    When the dilution timeline is asked for "Refund a cancelled order"
+    Then the answer lists the passing run, the failing run, the edit, and the passing run in the order they were committed
+    And the edit still shows the date "2026-08-01"
+    And each run in the answer names the commit that recorded it
+
+  Scenario: The timeline shows a sanction spent at the run that spent it
+    Given a confirmation whose spending green dated "2026-08-05" was followed by a recorded run dated "2026-08-07"
+    When the dilution timeline is asked for "Sanctioned intent"
+    Then the spending of the sanction is listed straight after the run dated "2026-08-05" and names that run's commit
+    And the run dated "2026-08-07" is listed after it
+    And the sanction entry is listed where its day falls, after the scenario's creation and before the sanctioned edit
+
+  Scenario: An uncommitted change is listed last in the timeline, after every commit
+    Given the reviewed scenario "Refund a cancelled order" passing at the recorded run dated "2026-08-02"
+    And its Then steps are reworded in the working tree and not committed
+    When the dilution timeline is asked for "Refund a cancelled order"
+    Then the uncommitted change is the last row of the answer, after the run dated "2026-08-02"
+
   # Absorbed edit tiers — reviewed-then-changed vocabulary carried over
 
   Scenario: A quiet edit is flagged as changed without traced discussion

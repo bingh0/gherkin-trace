@@ -4,6 +4,140 @@
 guarantee in either direction between beta releases. 0.0.x was the
 private beta line.
 
+## 0.3.2 (public beta)
+
+- **Between two commits, order is their order in the history, never their
+  dates.** The dilution signals compared commit dates as text. A rebase or
+  a cherry-pick stamps many commits with one second, and a commit's date can
+  be set to anything, so on such a history gt misread which came first: an
+  edit inside a failing span was not coupled to the flip, a sanction was not
+  spent at a passing run committed in the edit's own second, a second edit
+  made after the spending run was passed off as the sanctioned one, a
+  confirmation did not retire. Every before-and-after between two commits is
+  now read from the commits' places on the first-parent line: which run
+  spends a sanction, which edit a sanction covered, which edits fall in a
+  failing span, when a confirmation or a deletion confirmation retires,
+  where the assertion-decline window opens, the order of runs and of one
+  scenario's verdicts read from several manifests, and which rows of an
+  outline belong to one run.
+- **A run recorded in a commit comes after the edits in that commit.** A
+  committed manifest is the account of running that commit's tree. So an
+  edit committed together with the run that returns to green couples to
+  that flip (it reported as a quiet edit only); a passing run in a
+  sanctioned edit's own commit spends the sanction, and an edit in the
+  spending run's own commit is covered by it; and an edit in the commit of
+  the last passing run before a failure is before that run, and is not in
+  the failing span.
+- **A sanctioned deletion's confirmation lives through the run recorded in
+  the deletion's own commit, and retires at the next recorded run.** The
+  run in the deleting commit is the run that witnessed the deletion, as a
+  spending run witnesses a covered edit, and a confirmation is shown while
+  its witnessing run is the latest. Deleting, running and committing
+  together is the ordinary way to work; the confirmation still reaches the
+  attention list then. A run in a later commit retires it, whatever the
+  two commits' dates.
+- **A sanction stays live until the run that spends it.** An entry was
+  marked spent as soon as its first covered edit was judged. An entry is
+  spent at a run, so it now covers every in-direction edit committed before
+  that run, and nothing after it. With one entry covering two directions
+  (adds and drops, say) and both edits landing before the first passing
+  run, the second edit is now covered.
+- **The dilution timeline is laid out in the order of the history.** It
+  still shows each row's date. A sanction entry, which has a written day
+  and no commit, is listed before the first row dated after its day.
+  Uncommitted rows come last: the working tree is after every commit.
+- **The dilution engine never fails a refresh.** A refresh reads the
+  history more than once. If a commit it was handed is not on the
+  first-parent line it read (the history moved while it was being read: a
+  rebase or a reset during the refresh), the refresh completes, names
+  `dilution signals` as dark, and adds a note that names the commit and
+  says to run the refresh again. No sighting, timeline, confirmation or
+  covered edit is derived for that refresh, so a sanctioned edit reads as
+  reviewed-then-changed until the next one. No commit is placed by its date
+  instead. `gt dilution` refuses while the signals are dark and says which
+  of the two reasons holds: no change history, or a history that moved.
+
+What changes against 0.3.1 on an ordinary history (dates distinct and
+increasing):
+
+- **An edit against a live sanction's direction, made before the run that
+  spends it, is a sanction violation.** Under an entry sanctioning
+  `rewords`: reword, then drop an assertion, then pass. 0.3.1 reported a
+  confirmation and an assertion decline; 0.3.2 reports a confirmation and a
+  sanction violation, and no assertion decline. With a failing run between
+  the reword and the drop, 0.3.1 reported a confirmation, a verdict-coupled
+  edit and an assertion decline; 0.3.2 reports a confirmation and a
+  sanction violation.
+- **A second edit in a live sanction's direction, made before the run that
+  spends it, is covered.** This removes sightings 0.3.1 reported. Under an
+  entry sanctioning `rewords`:
+  - Pass, reword, fail, reword again, pass. 0.3.1 reported a confirmation
+    and a verdict-coupled edit, and listed the scenario at the
+    verdict-coupled tier, the highest dilution tier. 0.3.2 reports the
+    confirmation only: the second reword was made while the scenario was
+    failing, and it is covered.
+  - Reword, reword again, pass. 0.3.1 listed the scenario as a quiet edit.
+    0.3.2 lists the confirmation only.
+  The entry sanctioned rewords and no run had spent it, so both rewords are
+  the sanctioned change.
+- **An edit and a run in one commit**, in three cases: the edit couples to
+  a flip to green recorded in its own commit; a passing run in a sanctioned
+  edit's own commit spends the sanction; a second sanctioned edit in the
+  spending run's own commit is covered. A sanctioned deletion committed
+  together with a run reads as it did: the confirmation is shown.
+- **A shallow clone with a merged side branch may lose a sighting.** The
+  boundary of a truncated history is now the first commit on the
+  first-parent line. 0.3.1 took the oldest commit date in the whole log,
+  side branches included. Where a failing span begins at the first commit
+  on the line and a merged side branch holds commits dated before it, 0.3.1
+  reported a verdict-coupled edit; 0.3.2 reports that the span "may cross
+  the truncated history boundary", derives no sighting from it, and lists a
+  quiet edit. 0.3.2 applies the stated rule; 0.3.1 had a hole.
+- The picture's bytes change for every scenario with a recorded run. Apart
+  from the cases above, no signal changes with them:
+  - In a `dilutionTimeline`, each `verdict` row carries the `commit` that
+    recorded the run.
+  - The order of rows changes in three places. A working-tree row (an
+    uncommitted change, an outline's uncommitted row count) is listed last;
+    it was listed first. A `sanction-spent` row carries its run's `commit`
+    and is listed straight after that run; it was appended at the end. A
+    `sanction-spent-by-deletion` row carries the deleting `commit` and is
+    listed at that commit; it had no commit and was last, which shows when
+    the deleted title is created again. Edits, counts and verdicts keep
+    the order they had.
+  - A verdict-coupled sighting carries `flippedGreenCommit` beside
+    `flippedGreenAt`; a confirmation carries `spentCommit` beside
+    `spentAt`. A date cannot say which run in a history of one second.
+  - A scenario's `review.change` carries the `commit` of the change
+    (`null` for an uncommitted one). This is a new field in the picture.
+
+What this release does not fix:
+
+- **A commit backdated to before a ruling still slips past review
+  expiry.** Whether a change came after a ruling compares a commit's date
+  with a journal entry's time. That is not a comparison between two
+  commits and it is still one of time, so a commit made after the ruling
+  and dated before it leaves the scenario `reviewed`.
+- **Whether an edit was declared is still read from dates.** The window
+  in which a journal discussion declares an edit runs from the ruling to
+  the edit's commit date. An edit discussed in the journal and committed
+  afterwards with an earlier date reads as a quiet edit, not a declared
+  one, and so can the edits of a rebased history. Both err to the louder
+  tier.
+- The same holds wherever a commit's date meets a time that is not a
+  commit: the day of a fence entry (the window of a sanction, the
+  unconsumed notice, a scenario that predates the fence) and the journal
+  times that conversation heat and a closed thread's review are read
+  against.
+
+Also:
+
+- Development dependencies move to the latest stable: `gherkin-node-test`
+  `^0.11.0` to `^0.12.1`, `oxlint` `^1.92.0` to `^1.96.0`, `@types/node`
+  `^26.6.6` to `^26.6.11`. Both committed run manifests come out
+  byte-identical under the new runner. The peer range
+  `gherkin-node-test >= 0.8.0` is a floor and does not move.
+
 ## 0.3.1 (public beta)
 
 - **Every run manifest a project has is read.** gnt writes one manifest per

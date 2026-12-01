@@ -25,6 +25,30 @@ function commit(w, msg, date) {
 }
 
 /**
+ * Note the commit at HEAD as the run just recorded: `w.lastRunHash` is the
+ * latest run, `w.runHashes` every run in the order it was committed.
+ * @param {Record<string, any>} w @returns {string} the commit
+ */
+function noteRun(w) {
+  const hash = git(w, ['rev-parse', 'HEAD']);
+  w.lastRunHash = hash;
+  w.runHashes = [...(w.runHashes ?? []), hash];
+  return hash;
+}
+
+/**
+ * A recorded run is a commit that changes a manifest's bytes: a run that
+ * wrote the bytes of the one before it left no run at all. A fixture that
+ * means a run to exist says so here.
+ * @param {Record<string, any>} w @param {string} [manifest]
+ */
+function mustBeRun(w, manifest = 'run-manifest.ndjson') {
+  const files = git(w, ['show', '--name-only', '--format=', 'HEAD']).split('\n');
+  assert.ok(files.includes(manifest),
+    `the fixture's run changed no byte of ${manifest}: no run was recorded`);
+}
+
+/**
  * @param {string} title @param {number} thens @param {{reword?: string, flavor?: string}} [opts]
  */
 function scenarioBlock(title, thens, opts = {}) {
@@ -74,6 +98,7 @@ function recordRun(w, statuses, date, opts = {}) {
   W.writeFile(w, 'run-manifest.ndjson', rows.join('\n') + '\n');
   w.manifestPath = path.join(w.dir, 'run-manifest.ndjson');
   commit(w, `run ${date}`, `${date}T12:00:00Z`);
+  noteRun(w);
 }
 
 /**
@@ -218,6 +243,9 @@ module.exports = (reg) => {
       assert.strictEqual(hit.evidence.commit, w.commitByDate[date],
         'sighting does not name the edit commit');
       assert.ok(String(hit.evidence.flippedGreenAt).length > 0, 'sighting names no flip');
+      // Which run: the flip is the last run each of these worlds records.
+      assert.strictEqual(hit.evidence.flippedGreenCommit, w.lastRunHash,
+        'the sighting does not name the run that returned to green');
     });
 
   define(/^the sighting ranks at the verdict-coupled tier$/, (w) => {
@@ -290,6 +318,7 @@ module.exports = (reg) => {
       JSON.stringify({ file: path.posix.basename(w.featureFile), title: w.title, status }),
       ''].join('\n'));
     commit(w, `run ${date}`, `${date}T12:00:00Z`);
+    noteRun(w);
   }
 
   define(/^the reviewed scenario "([^"]+)" whose runs are recorded in a manifest beside its feature file, and not in the one at the root$/,
@@ -311,6 +340,548 @@ module.exports = (reg) => {
   define(/^a refresh runs with no binding status named$/, async (w) => {
     await W.runRefresh(w, { manifest: undefined });
     assert.ok(w.result, `refresh failed: ${w.error}`);
+  });
+
+  // --- order is the order of commits ---------------------------------------
+
+  /** One second, for every commit of a rebased history. */
+  const ONE_SECOND = '2026-08-05T12:00:00Z';
+
+  /** @param {Record<string, any>} w @param {Record<string, string>} statuses @param {string} at full timestamp */
+  function runAt(w, statuses, at) {
+    const rows = w.specs.map((/** @type {{title: string}} */ s) => JSON.stringify({
+      file: w.featureFile, title: s.title, status: statuses[s.title] ?? 'passed',
+    }));
+    W.writeFile(w, 'run-manifest.ndjson', rows.join('\n') + '\n');
+    w.manifestPath = path.join(w.dir, 'run-manifest.ndjson');
+    W.gitCommit(w, 'run', at);
+    noteRun(w);
+  }
+
+  /** @param {Record<string, any>} w @param {string} at full timestamp @returns {string} the commit */
+  function rewordAt(w, at) {
+    w.specs[0].reword = 'promptly';
+    writeFeature(w);
+    W.gitCommit(w, 'reword', at);
+    w.editHash = git(w, ['rev-parse', 'HEAD']);
+    return w.editHash;
+  }
+
+  define(/^the reviewed scenario "([^"]+)" in a history rebased so that every commit carries the same second$/,
+    async (w, title) => {
+      // The corpus commit and the ruling keep their own, earlier dates:
+      // the scenario is reviewed before any of this happens.
+      await baseWorld(w, title);
+    });
+
+  define(/^in that history it (.+)$/, (w, story) => {
+    // Each step of the story is one commit, all stamped with one second;
+    // a run needs its manifest to differ from the last, so a bystander's
+    // status alternates. The bystander's own commit carries the second too.
+    w.specs.push({ title: 'Charge a card', thens: 1, flavor: 'card' });
+    writeFeature(w);
+    W.gitCommit(w, 'bystander', ONE_SECOND);
+    w.beforeStory = git(w, ['rev-parse', 'HEAD']);
+    w.storyCommits = story.split(', then ').length;
+    let runs = 0;
+    const steps = story.split(', then ').map((/** @type {string} */ s) => s.replace(/^it /, ''));
+    for (const step of steps) {
+      // Counted per run, so two runs in a row never write the same bytes.
+      const bystander = { 'Charge a card': runs % 2 === 0 ? 'skipped' : 'todo' };
+      if (step === 'passed') runAt(w, bystander, ONE_SECOND);
+      else if (step === 'failed') runAt(w, { ...bystander, [w.title]: 'failed' }, ONE_SECOND);
+      else if (step === 'its Then steps were reworded') rewordAt(w, ONE_SECOND);
+      else assert.fail(`no fixture for the story step "${step}"`);
+      if (step !== 'its Then steps were reworded') runs++;
+    }
+    // Every run of the story is a recorded run: none was swallowed for
+    // writing the same bytes as the one before.
+    const recorded = git(w, ['log', '--format=%H', '--', 'run-manifest.ndjson']).split('\n').length;
+    assert.strictEqual(recorded, runs, 'a run of the story left no manifest commit');
+    const dates = git(w, ['log', '--format=%cI', '--', 'run-manifest.ndjson', w.featureFile])
+      .split('\n').filter((d) => !d.startsWith('2026-07'));
+    assert.ok(dates.length >= 3 && new Set(dates).size === 1,
+      `the story's commits do not share one second: ${dates.join(' ')}`);
+  });
+
+  define(/^a dilution sighting names the rewording commit and the verdict flip$/, (w) => {
+    const hit = findSignal(w, w.title, 'verdict-coupled edit');
+    assert.strictEqual(hit.evidence.commit, w.editHash, 'the sighting does not name the edit commit');
+    // Which run: in a history of one second the date cannot say. The flip
+    // is the last run each of these worlds records.
+    assert.strictEqual(hit.evidence.flippedGreenCommit, w.lastRunHash,
+      'the sighting does not name the run that returned to green');
+    assert.ok(String(hit.evidence.flippedGreenAt).length > 0, 'the sighting shows no date for the flip');
+  });
+
+  define(/^no verdict-coupled sighting fires$/, (w) => {
+    const node = findScenario(w, w.title);
+    const signals = node.data.dilution?.signals ?? [];
+    assert.ok(!signals.some((/** @type {{signal: string}} */ s) => s.signal === 'verdict-coupled edit'),
+      `an edit made while the scenario was passing was coupled to a later flip: ${JSON.stringify(signals)}`);
+  });
+
+  define(/^the reviewed scenario "([^"]+)" passing at the recorded run dated "([^"]+)" and failing at the one dated "([^"]+)"$/,
+    async (w, title, passDate, failDate) => {
+      await baseWorld(w, title);
+      recordRun(w, {}, passDate);
+      recordRun(w, { [title]: 'failed' }, failDate);
+    });
+
+  define(/^a commit made after that failing run, and dated "([^"]+)", reworded its Then steps$/,
+    (w, date) => {
+      rewordAt(w, `${date}T10:00:00Z`);
+      // Committed last, dated earliest: the log says so.
+      const log = git(w, ['log', '--format=%H %cI', '-2']).split('\n');
+      assert.ok(log[0].startsWith(w.editHash) && log[0].split(' ')[1] < log[1].split(' ')[1],
+        'the edit is not a later commit with an earlier date');
+    });
+
+  define(/^a commit reworded its Then steps, with a passing run recorded in the same second and (after|before) it$/,
+    (w, where) => {
+      // A bystander lets the passing run be a real manifest commit.
+      w.specs.push({ title: 'Charge a card', thens: 1, flavor: 'card' });
+      writeFeature(w);
+      W.gitCommit(w, 'bystander', '2026-08-02T12:00:00Z');
+      runAt(w, { 'Charge a card': 'skipped' }, '2026-08-02T13:00:00Z');
+      const at = '2026-08-03T10:00:00Z';
+      if (where === 'before') runAt(w, { 'Charge a card': 'todo' }, at);
+      rewordAt(w, at);
+      if (where === 'after') runAt(w, { 'Charge a card': 'todo' }, at);
+    });
+
+  define(/^one commit both reworded its Then steps and recorded it passing$/, (w) => {
+    w.specs[0].reword = 'promptly';
+    writeFeature(w);
+    // recordRun commits everything in the tree: the edit and the run are
+    // one commit. The run is the account of that commit's tree, so it
+    // comes after the edit (ruling A1).
+    recordRun(w, {}, '2026-08-03');
+    w.editHash = git(w, ['rev-parse', 'HEAD']);
+    const files = git(w, ['show', '--name-only', '--format=', 'HEAD']).split('\n');
+    assert.ok(files.includes(w.featureFile) && files.includes('run-manifest.ndjson'),
+      'the edit and the run are not in one commit');
+  });
+
+  define(/^a confirmation whose spending green was followed, in the same second, by another recorded run$/,
+    async (w) => {
+      await baseWorld(w, 'Sanctioned intent', { ruling: false });
+      w.specs.push({ title: 'Charge a card', thens: 1, flavor: 'card' });
+      writeFeature(w);
+      writeFence(w, [{ title: w.title, directions: 'direction: **rewords**', date: '2026-07-25' }],
+        '2026-07-25');
+      w.specs[0].reword = 'promptly';
+      writeFeature(w);
+      commit(w, 'sanctioned reword', '2026-08-02T10:00:00Z');
+      runAt(w, {}, ONE_SECOND);
+      runAt(w, { 'Charge a card': 'failed' }, ONE_SECOND);
+    });
+
+  define(/^the fence sanctions adding to and dropping from "([^"]+)" in one entry dated "([^"]+)"$/,
+    async (w, title, date) => {
+      await baseWorld(w, title, { ruling: false });
+      writeFence(w, [{ title, directions: 'directions: **adds**, **drops**', date }], date);
+      w.entryDate = date;
+    });
+
+  define(/^in one second an assertion was added, then one was dropped, then it passed$/, (w) => {
+    const at = '2026-08-03T10:00:00Z';
+    w.specs[0].thens += 1;
+    writeFeature(w);
+    W.gitCommit(w, 'add', at);
+    w.specs[0].thens -= 1;
+    writeFeature(w);
+    W.gitCommit(w, 'drop', at);
+    runAt(w, {}, at);
+  });
+
+  define(/^a sanctioned deletion and, in the same second and after it, a recorded run over the corpus$/,
+    async (w) => {
+      await baseWorld(w, 'Sanctioned intent', { ruling: false });
+      writeFence(w, [{ title: w.title, directions: 'direction: **deletes-scenario**', date: '2026-08-02' }],
+        '2026-08-02');
+      recordRun(w, {}, '2026-08-03');
+      w.deletedTitle = w.title;
+      w.specs = [{ title: 'Charge a card', thens: 1, flavor: 'card' }];
+      writeFeature(w);
+      W.gitCommit(w, 'sanctioned deletion', ONE_SECOND);
+      runAt(w, {}, ONE_SECOND);
+      mustBeRun(w);
+    });
+
+  define(/^two more runs recorded in one second: every row passing, then one row failing$/, (w) => {
+    /** @param {Record<number, string>} perRow */
+    const run = (perRow) => {
+      const rows = [];
+      for (let i = 1; i <= w.outlineRows; i++) {
+        rows.push(JSON.stringify({
+          file: w.featureFile, title: `${w.title} [${i}]`, status: perRow[i] ?? 'passed',
+        }));
+      }
+      // A marker row keeps the first of the two a real manifest commit.
+      rows.push(JSON.stringify({ file: 'elsewhere.feature', title: `marker ${Object.keys(perRow).length}`, status: 'passed' }));
+      W.writeFile(w, 'run-manifest.ndjson', rows.join('\n') + '\n');
+      W.gitCommit(w, 'run', ONE_SECOND);
+    };
+    run({});
+    run({ 1: 'failed' });
+  });
+
+  define(/^the outline's timeline shows those two runs apart, the first passing and the second failing$/,
+    (w) => {
+      const node = findScenario(w, w.title);
+      const runs = /** @type {Array<{at: string, event: string, status: string}>} */ (
+        node.data.dilutionTimeline ?? []).filter((e) => e.event === 'verdict' && e.at === ONE_SECOND);
+      assert.deepStrictEqual(runs.map((r) => r.status), ['passed', 'failed']);
+    });
+
+  // --- a run comes after the edits in its own commit (ruling A1) -------------
+
+  define(/^the confirmation names that one commit as the edit and as the spending run$/, (w) => {
+    assert.strictEqual(w.confirmation.evidence.commit, w.editHash,
+      'the confirmation does not name the edit');
+    assert.strictEqual(w.confirmation.evidence.spentCommit, w.editHash,
+      'the confirmation does not name the run in the edit\'s own commit as the one that spent the entry');
+  });
+
+  define(/^one commit both reworded its Then steps again and recorded it passing$/, (w) => {
+    w.specs[0].reword = 'promptly and cleanly';
+    writeFeature(w);
+    recordRun(w, {}, '2026-08-04');
+    const files = git(w, ['show', '--name-only', '--format=', 'HEAD']).split('\n');
+    assert.ok(files.includes(w.featureFile) && files.includes('run-manifest.ndjson'),
+      'the second edit and the run are not in one commit');
+  });
+
+  define(/^the reviewed scenario "([^"]+)" with no run recorded yet$/, async (w, title) => {
+    await baseWorld(w, title);
+  });
+
+  define(/^the recorded run dated "([^"]+)" shows it failing$/, (w, date) => {
+    recordRun(w, { [w.title]: 'failed' }, date);
+    mustBeRun(w);
+  });
+
+  define(/^a sanctioned deletion committed together with a recorded run over the corpus$/,
+    async (w) => {
+      await baseWorld(w, 'Sanctioned intent', { ruling: false });
+      writeFence(w, [{ title: w.title, directions: 'direction: **deletes-scenario**', date: '2026-08-02' }],
+        '2026-08-02');
+      recordRun(w, {}, '2026-08-03');
+      w.deletedTitle = w.title;
+      w.specs = [{ title: 'Charge a card', thens: 1, flavor: 'card' }];
+      writeFeature(w);
+      // The deletion and the run over what is left: one commit.
+      recordRun(w, {}, '2026-08-04');
+      const files = git(w, ['show', '--name-only', '--format=', 'HEAD']).split('\n');
+      assert.ok(files.includes(w.featureFile) && files.includes('run-manifest.ndjson'),
+        'the deletion and the run are not in one commit');
+    });
+
+  define(/^the picture records the sanctioned deletion as (retired|not yet retired)$/, (w, state) => {
+    const node = W.dump(w).nodes.find((n) => n.kind === 'closed_scenario'
+      && /** @type {{title: string}} */ (n.data).title === w.deletedTitle);
+    assert.ok(node, 'the deleted scenario left no closed thread in the picture');
+    // Positive: the deletion WAS read as sanctioned, and its confirmation
+    // retired — not merely absent for some other reason.
+    assert.deepStrictEqual(
+      /** @type {{sanctionedDeletion?: {retired: boolean}}} */ (node.data).sanctionedDeletion?.retired,
+      state === 'retired', `the sanctioned deletion is not recorded as ${state}`);
+  });
+
+  define(/^a later commit recorded another run over the corpus$/, (w) => {
+    // The run in the deletion's own commit wrote the bystander as passed:
+    // this one must write other bytes, or it records no run at all.
+    recordRun(w, { 'Charge a card': 'skipped' }, '2026-08-07');
+    mustBeRun(w);
+    const files = git(w, ['show', '--name-only', '--format=', 'HEAD']).split('\n');
+    assert.ok(!files.includes(w.featureFile), 'the later run\'s commit also changed the feature file');
+  });
+
+  // --- an edit against a live sanction's direction (ruling B1) ---------------
+
+  /** @param {Record<string, any>} w @param {string} msg @param {string} date @returns {string} */
+  function dropOne(w, msg, date) {
+    assert.ok(w.specs[0].thens > 1, 'the fixture has no assertion left to drop');
+    w.specs[0].thens -= 1;
+    writeFeature(w);
+    return commit(w, msg, `${date}T10:00:00Z`);
+  }
+
+  /** The commit at HEAD was made after the one before it and is dated before it. @param {Record<string, any>} w */
+  function mustBeBackdated(w) {
+    const log = git(w, ['log', '--format=%cI', '-2']).split('\n');
+    assert.ok(Date.parse(log[0]) < Date.parse(log[1]),
+      `the later commit is not dated before the one it follows: ${log.join(' after ')}`);
+  }
+
+  define(/^a commit dated "([^"]+)" dropped one of its Then steps$/, (w, date) => {
+    w.dropHash = dropOne(w, 'drop', date);
+  });
+
+  define(/^the dropping commit is sighted as a violation of the entry sanctioning "([^"]+)"$/,
+    (w, direction) => {
+      const hit = findSignal(w, w.title, 'sanction violation');
+      assert.strictEqual(hit.evidence.commit, w.dropHash, 'the violation does not name the dropping commit');
+      assert.strictEqual(hit.evidence.direction, 'drops');
+      const sanctions = /** @type {Array<{directions: string[]}>} */ (hit.evidence.sanctions);
+      assert.deepStrictEqual(sanctions.map((s) => s.directions), [[direction]],
+        'the violation does not cite the live entry');
+    });
+
+  // --- which edit a sanction covered is a matter of its commit ---------------
+
+  define(/^"([^"]+)" reviewed by (a journal ruling|the fence entry alone), with rewords to it sanctioned in the fence$/,
+    async (w, title, review) => {
+      await baseWorld(w, title, { ruling: review === 'a journal ruling' });
+      writeFence(w, [{ title, directions: 'direction: **rewords**', date: '2026-08-02' }], '2026-08-02');
+      w.entryDate = '2026-08-02';
+    });
+
+  define(/^in one second its Then steps were reworded, it passed, they were reworded again, and it passed again$/,
+    (w) => {
+      // A bystander's status lets the two passing runs write different bytes.
+      w.specs.push({ title: 'Charge a card', thens: 1, flavor: 'card' });
+      writeFeature(w);
+      W.gitCommit(w, 'bystander', ONE_SECOND);
+      w.firstEdit = rewordAt(w, ONE_SECOND);
+      runAt(w, { 'Charge a card': 'skipped' }, ONE_SECOND);
+      mustBeRun(w);
+      w.specs[0].reword = 'promptly and cleanly';
+      writeFeature(w);
+      W.gitCommit(w, 'second reword', ONE_SECOND);
+      w.editHash = git(w, ['rev-parse', 'HEAD']);
+      runAt(w, { 'Charge a card': 'todo' }, ONE_SECOND);
+      mustBeRun(w);
+      const dates = git(w, ['log', '--format=%cI', '-5']).split('\n');
+      assert.strictEqual(new Set(dates).size, 1, `the five commits do not share one second: ${dates.join(' ')}`);
+    });
+
+  define(/^the scenario is listed at the confirmation tier and not as a quiet edit$/, (w) => {
+    const mine = w.list.items.filter((/** @type {{title?: string}} */ i) => i.title === w.title);
+    assert.deepStrictEqual(mine.map((/** @type {{tier: string}} */ i) => i.tier), ['confirmation'],
+      'the covered edit did not stand down to its confirmation');
+  });
+
+  define(/^a later commit, dated "([^"]+)", reworded its Then steps again$/, (w, date) => {
+    w.specs[0].reword = 'promptly and cleanly';
+    writeFeature(w);
+    w.editHash = commit(w, 'second reword', `${date}T10:00:00Z`);
+    mustBeBackdated(w);
+  });
+
+  // --- the window of shed assertions opens at the last judged drop -----------
+
+  define(/^the fence sanctions drops from "([^"]+)", a scenario of 4 assertions, in an entry dated "([^"]+)"$/,
+    async (w, title, date) => {
+      await baseWorld(w, title, { ruling: false, thens: 4 });
+      writeFence(w, [{ title, directions: 'direction: **drops**', date }], date);
+      w.entryDate = date;
+    });
+
+  define(/^a later commit, dated "([^"]+)", dropped another$/, (w, date) => {
+    dropOne(w, 'second drop', date);
+    mustBeBackdated(w);
+  });
+
+  define(/^the shed is sighted with the count series (\d+(?:, \d+)*)$/, (w, series) => {
+    const hit = findSignal(w, w.title, 'assertion decline');
+    assert.deepStrictEqual(hit.evidence.series, series.split(', ').map(Number));
+  });
+
+  // --- several manifests are one line of runs --------------------------------
+
+  define(/^a sanctioned deletion committed after a run recorded in the root manifest$/, async (w) => {
+    await baseWorld(w, 'Sanctioned intent', { ruling: false });
+    writeFence(w, [{ title: w.title, directions: 'direction: **deletes-scenario**', date: '2026-08-02' }],
+      '2026-08-02');
+    recordRun(w, {}, '2026-08-06');
+    mustBeRun(w);
+    w.deletedTitle = w.title;
+    w.specs = [{ title: 'Charge a card', thens: 1, flavor: 'card' }];
+    writeFeature(w);
+    commit(w, 'sanctioned deletion', '2026-08-07T10:00:00Z');
+  });
+
+  define(/^a later run, dated before that one, recorded in a manifest beside the feature file$/, (w) => {
+    W.writeFile(w, 'features/run-manifest.ndjson', [
+      JSON.stringify({ 'run-manifest': 1 }),
+      JSON.stringify({ file: path.posix.basename(w.featureFile), title: 'Charge a card', status: 'passed' }),
+      ''].join('\n'));
+    // Committed last of all, and dated before the root manifest's run.
+    commit(w, 'run beside', '2026-08-05T12:00:00Z');
+    mustBeRun(w, 'features/run-manifest.ndjson');
+    const [later, deletion, earlier] = git(w, ['log', '--format=%cI', '-3']).split('\n');
+    assert.ok(Date.parse(later) < Date.parse(earlier) && Date.parse(earlier) < Date.parse(deletion),
+      'the run beside the feature file is not dated before the root manifest\'s run');
+  });
+
+  // --- one scenario's verdicts, read from two manifests ----------------------
+
+  define(/^the reviewed scenario "([^"]+)" whose runs are recorded in two manifests, one at the root and one beside its feature file$/,
+    async (w, title) => {
+      await baseWorld(w, title);
+      w.manifestRuns = 0;
+    });
+
+  define(/^the manifest (at the root|beside its feature file) shows it (passing|failing) at a (later )?run,? dated "([^"]+)"$/,
+    (w, where, verdict, later, date) => {
+      const status = verdict === 'failing' ? 'failed' : 'passed';
+      // A numbered bystander row: two runs that say the same of the
+      // scenario still write different bytes, so each is a recorded run.
+      const marker = { title: `Bystander at run ${++w.manifestRuns}`, status: 'passed' };
+      const [manifest, rows] = where === 'at the root'
+        ? ['run-manifest.ndjson', [
+          JSON.stringify({ file: w.featureFile, title: w.title, status }),
+          JSON.stringify({ file: 'elsewhere/other.feature', ...marker }),
+        ]]
+        : ['features/run-manifest.ndjson', [
+          JSON.stringify({ 'run-manifest': 1 }),
+          JSON.stringify({ file: path.posix.basename(w.featureFile), title: w.title, status }),
+          JSON.stringify({ file: 'other.feature', ...marker }),
+        ]];
+      W.writeFile(w, manifest, rows.join('\n') + '\n');
+      commit(w, `run ${date}`, `${date}T12:00:00Z`);
+      noteRun(w);
+      mustBeRun(w, manifest);
+      // One run, one manifest: the other manifest and the feature file are
+      // not in this commit.
+      const files = git(w, ['show', '--name-only', '--format=', 'HEAD']).split('\n');
+      assert.deepStrictEqual(
+        files.filter((f) => f.endsWith('run-manifest.ndjson') || f === w.featureFile), [manifest],
+        'the run touched more than its own manifest');
+      // "A later run, dated": committed after the commit before it, dated before it.
+      if (later !== undefined) mustBeBackdated(w);
+    });
+
+  define(/^a dilution sighting names the commit dated "([^"]+)" as the edit and the run dated "([^"]+)" as the flip$/,
+    (w, editDate, runDate) => {
+      const hit = findSignal(w, w.title, 'verdict-coupled edit');
+      assert.strictEqual(hit.evidence.commit, w.commitByDate[editDate],
+        'the sighting does not name the edit commit');
+      // Which run: not the last one recorded, and not the last by date.
+      assert.ok(w.runHashes.includes(w.commitByDate[runDate]) && w.commitByDate[runDate] !== w.lastRunHash,
+        'the fixture\'s flip is not a run before the last');
+      assert.strictEqual(hit.evidence.flippedGreenCommit, w.commitByDate[runDate],
+        'the sighting does not name the run that returned to green');
+    });
+
+  // --- an outline's runs, each with different rows ---------------------------
+
+  define(/^two more runs recorded in one second: one without its first row and with a row failing, then every row passing$/,
+    (w) => {
+      /** @param {number} from @param {Record<number, string>} perRow */
+      const run = (from, perRow) => {
+        const rows = [];
+        for (let i = from; i <= w.outlineRows; i++) {
+          rows.push(JSON.stringify({
+            file: w.featureFile, title: `${w.title} [${i}]`, status: perRow[i] ?? 'passed',
+          }));
+        }
+        W.writeFile(w, 'run-manifest.ndjson', rows.join('\n') + '\n');
+        W.gitCommit(w, 'run', ONE_SECOND);
+        mustBeRun(w);
+      };
+      // The later run holds the first row and the earlier one does not, so
+      // read row by row the later run is met first: only the commits' places
+      // put the failing run before the passing one.
+      run(2, { [w.outlineRows]: 'failed' });
+      run(1, {});
+    });
+
+  // --- a shallow clone of a history of one second -----------------------------
+
+  define(/^that history is readable only from the commit before the first of those runs$/, (w) => {
+    const clone = path.join(w.dir, '..', `${path.basename(w.dir)}-shallow`);
+    W.removeAtExit(clone);
+    execFileSync('git', ['clone', '--depth', String(w.storyCommits + 1),
+      `file://${w.dir}`, clone], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    w.fullDir = w.dir;
+    w.dir = clone;
+    w.manifestPath = path.join(clone, 'run-manifest.ndjson');
+    // The boundary is the commit before the story, and carries its second.
+    const oldest = git(w, ['log', '--reverse', '--format=%H %cI']).split('\n')[0].split(' ');
+    assert.strictEqual(oldest[0], w.beforeStory, 'the clone does not begin one commit before the story');
+    assert.strictEqual(Date.parse(oldest[1]), Date.parse(ONE_SECOND),
+      'the boundary commit does not share the story\'s second');
+  });
+
+  // --- the timeline is laid out in the order of the history (ruling C1) ------
+
+  /** @param {Record<string, any>} w @returns {Array<Record<string, any>>} */
+  function answered(w) {
+    assert.ok(w.answer, `expected an answer, got refusal: ${w.refusal}`);
+    return w.answer.timeline;
+  }
+
+  define(/^the answer lists the passing run, the failing run, the edit, and the passing run in the order they were committed$/,
+    (w) => {
+      const rows = answered(w).filter((e) => e.event === 'verdict' || e.event === 'changed')
+        .map((e) => [e.event, e.status ?? null, e.commit]);
+      assert.strictEqual(w.runHashes.length, 3, 'the fixture did not record three runs');
+      assert.deepStrictEqual(rows, [
+        ['verdict', 'passed', w.runHashes[0]],
+        ['verdict', 'failed', w.runHashes[1]],
+        ['changed', null, w.editHash],
+        ['verdict', 'passed', w.runHashes[2]],
+      ]);
+    });
+
+  define(/^the edit still shows the date "([^"]+)"$/, (w, date) => {
+    const edit = answered(w).find((e) => e.event === 'changed');
+    assert.ok(String(edit?.at).startsWith(date), `the edit shows ${edit?.at}`);
+  });
+
+  define(/^each run in the answer names the commit that recorded it$/, (w) => {
+    const runs = answered(w).filter((e) => e.event === 'verdict');
+    assert.deepStrictEqual(runs.map((r) => r.commit), w.runHashes);
+  });
+
+  define(/^the spending of the sanction is listed straight after the run dated "([^"]+)" and names that run's commit$/,
+    (w, date) => {
+      const tl = answered(w);
+      const run = tl.findIndex((e) => e.event === 'verdict' && e.commit === w.commitByDate[date]);
+      assert.ok(run !== -1, `no run dated ${date} in the timeline`);
+      assert.strictEqual(tl[run + 1]?.event, 'sanction-spent',
+        `the row after the spending run is ${JSON.stringify(tl[run + 1])}`);
+      assert.strictEqual(tl[run + 1].commit, w.commitByDate[date]);
+      w.spentRow = run + 1;
+    });
+
+  define(/^the sanction entry is listed where its day falls, after the scenario's creation and before the sanctioned edit$/,
+    (w) => {
+      const kinds = answered(w).map((e) => e.event);
+      const entry = kinds.indexOf('sanction-entry');
+      assert.ok(entry !== -1, 'the timeline lists no sanction entry');
+      assert.ok(kinds.indexOf('created') < entry && entry < kinds.indexOf('changed'),
+        `the entry is out of place: ${kinds.join(', ')}`);
+    });
+
+  define(/^its Then steps are reworded in the working tree and not committed$/, (w) => {
+    w.specs[0].reword = 'promptly';
+    writeFeature(w);
+    assert.ok(git(w, ['status', '--porcelain']).includes(w.featureFile),
+      'the working tree carries no uncommitted change to the feature file');
+  });
+
+  define(/^the uncommitted change is the last row of the answer, after the run dated "([^"]+)"$/,
+    (w, date) => {
+      const tl = answered(w);
+      const run = tl.findIndex((e) => e.event === 'verdict' && e.commit === w.commitByDate[date]);
+      assert.ok(run !== -1, `no run dated ${date} in the timeline`);
+      const last = tl[tl.length - 1];
+      assert.deepStrictEqual([last.event, last.commit, last.at], ['changed', '', ''],
+        `the last row is ${JSON.stringify(last)}`);
+      // Every row that sits in a commit comes before every row that does not.
+      const firstUncommitted = tl.findIndex((e) => e.commit === '');
+      assert.ok(tl.slice(firstUncommitted).every((e) => e.commit === ''),
+        `a committed row follows a working-tree row: ${JSON.stringify(tl.map((e) => [e.event, e.commit]))}`);
+      assert.ok(firstUncommitted > run, 'the working-tree row is listed before the run');
+    });
+
+  define(/^the run dated "([^"]+)" is listed after it$/, (w, date) => {
+    const later = answered(w).findIndex((e) => e.event === 'verdict' && e.commit === w.commitByDate[date]);
+    assert.ok(later > w.spentRow, `the later run is at row ${later}, the spending at row ${w.spentRow}`);
   });
 
   define(/^the reviewed scenario "([^"]+)" passing at every recorded run$/,
@@ -368,7 +939,7 @@ module.exports = (reg) => {
     const node = findScenario(w, w.title);
     const signals = node.data.dilution?.signals ?? [];
     assert.ok(!signals.some((/** @type {{signal: string}} */ s) => s.signal === 'assertion decline'),
-      'a growing series fired an assertion-decline sighting');
+      `an assertion-decline sighting fired: ${JSON.stringify(signals)}`);
   });
 
   define(/^the edits report at the quiet-edit tier$/, (w) => {
@@ -421,6 +992,7 @@ module.exports = (reg) => {
     W.writeFile(w, 'run-manifest.ndjson', rows.join('\n') + '\n');
     w.manifestPath = path.join(w.dir, 'run-manifest.ndjson');
     commit(w, `run ${date}`, `${date}T12:00:00Z`);
+    noteRun(w);
   }
 
   define(/^its Examples rows fell from 5 to 3 in a commit dated "([^"]+)"$/, (w, date) => {
@@ -758,6 +1330,9 @@ module.exports = (reg) => {
   define(/^the confirmation cites the entry and the commit dated "([^"]+)"$/, (w, date) => {
     assert.strictEqual(w.confirmation.evidence.entryDate, w.entryDate);
     assert.strictEqual(w.confirmation.evidence.commit, w.commitByDate[date]);
+    // The run that spent the entry is named by its commit, not only its date.
+    assert.strictEqual(w.confirmation.evidence.spentCommit, w.lastRunHash,
+      'the confirmation does not name the spending run');
   });
 
   define(/^the sanction is spent$/, (w) => {

@@ -14,7 +14,9 @@ const { queryAttention } = require('./attention');
 const { reviewState, classifyChange, rulingCandidates, healingRuling } = require('./review');
 const { computeHeat } = require('./heat');
 const { parseFence, computeFenceSignals, mentionsTopic } = require('./fence');
-const { collectSanctions, collectVerdicts, computeDilution, truncationBoundary } = require('./dilution');
+const {
+  collectSanctions, collectVerdicts, computeDilution, truncationBoundary, commitOrder,
+} = require('./dilution');
 const { GtRefusal, GtRefreshFailure } = require('./errors');
 const { saturationCondition, quarantineCondition, tierAbsenceCondition } = require('./conditions');
 const {
@@ -537,6 +539,8 @@ async function runRefresh(src, refreshedAt) {
   // --- spec dilution: the watched set, sanctions, and sightings ------------
   const sanctions = src.fence === null || fenceText === null ? []
     : collectSanctions(src.root, relToRoot(src.root, src.fence) || 'OUT-OF-SCOPE.md', fenceText);
+  // One line of commits for the whole engine: every commit's place on it.
+  const order = commitOrder(src.root);
   const verdicts = collectVerdicts(src.root, manifestRels);
   /** @type {Set<string>} */
   const reviewedKeys = new Set();
@@ -568,8 +572,10 @@ async function runRefresh(src, refreshedAt) {
   for (const o of outlineList) {
     const ok = jkey(o.file, o.name);
     if (verdicts.series.has(ok)) continue;
-    /** @type {Map<string, {passed: boolean, unmet: boolean}>} date → all rows so far */
-    const byDate = new Map();
+    // One recorded run is one commit: its rows are gathered by commit, so
+    // two runs committed in the same second are still two runs.
+    /** @type {Map<string, {passed: boolean, unmet: boolean, date: string, commit: string}>} run's commit → all rows so far */
+    const byRun = new Map();
     for (const [sk, sv] of verdicts.series) {
       /** @type {[string, string]} */
       let parsed;
@@ -581,22 +587,26 @@ async function runRefresh(src, refreshedAt) {
       const [sf, st] = parsed;
       if (sf !== o.file || !st.startsWith(`${o.name} [`)) continue;
       for (const v of sv) {
-        const sofar = byDate.get(v.date) ?? { passed: true, unmet: true };
-        byDate.set(v.date, {
+        const sofar = byRun.get(v.commit) ?? { passed: true, unmet: true, date: v.date, commit: v.commit };
+        byRun.set(v.commit, {
+          ...sofar,
           passed: sofar.passed && v.status === 'passed',
           unmet: sofar.unmet && v.status === 'unmet',
         });
       }
     }
-    if (byDate.size > 0) {
-      verdicts.series.set(ok, [...byDate.entries()]
-        .sort((a, b) => compareCodePoints(a[0], b[0]))
+    if (byRun.size > 0) {
+      // Rows are met key by key, so the runs are not in order here: a run
+      // that lacks the first row is met after a later run that has it. The
+      // engine puts every series in the order of the commits' places.
+      verdicts.series.set(ok, [...byRun.values()]
         // A need tag on an outline reaches every row, so a host that
         // lacks the need writes `unmet` for all of them: the base keeps
         // that word — recording it as `failed` would state a failure no
         // run ever saw. Any other mix stays not-green as `failed`.
-        .map(([date, all]) => ({
-          date,
+        .map((all) => ({
+          date: all.date,
+          commit: all.commit,
           status: all.passed ? 'passed' : all.unmet ? 'unmet' : 'failed',
         })));
     }
@@ -610,6 +620,7 @@ async function runRefresh(src, refreshedAt) {
     sanctions,
     reviewedKeys,
     truncatedBefore: truncationBoundary(src.root),
+    order,
   });
   notes.push(...dilution.notes);
   // A covered edit's reviewed-then-changed flag stands down — the
@@ -617,8 +628,10 @@ async function runRefresh(src, refreshedAt) {
   for (const c of corpus) {
     const st = reviewByKey.get(c.key);
     const cov = dilution.covered.get(jkey(c.file, c.title));
-    if (st?.change != null && st.change.date !== null && cov !== undefined
-      && cov.includes(st.change.date)) {
+    // Which edit a sanction covered is a matter of which commit, never of
+    // which second: two edits can carry one date.
+    if (st?.change != null && st.change.commit !== null && cov !== undefined
+      && cov.includes(st.change.commit)) {
       st.change.sanctioned = true;
     }
   }
@@ -632,10 +645,12 @@ async function runRefresh(src, refreshedAt) {
       // reviewed-then-changed exactly as a journal ruling would — the
       // fence entry has no discussion channel, so the change is quiet.
       const cov = dilution.covered.get(jk) ?? [];
+      // The entry's day against the edit's date is a comparison of time;
+      // whether the edit was covered is asked of its commit.
       const uncovered = (history.timelines.get(jk)?.events ?? [])
-        .filter((e) => e.event === 'changed' && e.date !== ''
+        .filter((e) => e.event === 'changed' && e.commit !== ''
           && prov.entryDate !== null && e.date > `${prov.entryDate}T00:00:00Z`
-          && !cov.includes(e.date));
+          && !cov.includes(e.commit));
       const last = uncovered.length > 0 ? uncovered[uncovered.length - 1] : undefined;
       reviewByKey.set(c.key, {
         status: last === undefined ? 'reviewed' : 'reviewed-then-changed',
@@ -649,6 +664,7 @@ async function runRefresh(src, refreshedAt) {
         change: last === undefined ? null : {
           kind: 'committed',
           date: last.date,
+          commit: last.commit,
           interval: { from: prov.entryDate, to: last.date },
           orderEstablished: true,
           declared: false,
@@ -992,6 +1008,9 @@ async function runRefresh(src, refreshedAt) {
     darkSet.add('rename tracking');
     darkSet.add('dilution signals');
   }
+  // The history moved while it was read: the engine derived nothing from
+  // it and said so in a note. Dark and named, never a failed refresh.
+  if (dilution.dark) darkSet.add('dilution signals');
   const dark = [...darkSet].sort(compareCodePoints);
 
   const sources = {

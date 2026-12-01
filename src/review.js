@@ -59,6 +59,7 @@ function rulingSentence(content) {
  *   change: null | {
  *     kind: 'committed' | 'uncommitted',
  *     date: string | null,
+ *     commit: string | null,
  *     interval: { from: string | null, to: string | null },
  *     orderEstablished: boolean,
  *     declared: boolean,
@@ -164,7 +165,7 @@ function reviewState(mentions, timeline, refreshedAtIso, titles) {
  * caller attaching mentions — here we only shape the window).
  * @param {import('./history').Timeline | undefined} timeline
  * @param {string} refreshedAtIso
- * @returns {null | {kind: 'committed' | 'uncommitted', date: string | null,
+ * @returns {null | {kind: 'committed' | 'uncommitted', date: string | null, commit: string | null,
  *   interval: {from: string | null, to: string | null}, orderEstablished: boolean,
  *   declared: boolean, discussion: Array<{tcNodeId: string, date: string}>}}
  */
@@ -191,7 +192,7 @@ function latestChange(timeline, refreshedAtIso) {
     // refresh" from refresh.json.
     const from = dated.length > 0 ? dated[dated.length - 1].date : null;
     return {
-      kind: 'uncommitted', date: null,
+      kind: 'uncommitted', date: null, commit: null,
       interval: { from, to: null },
       orderEstablished: false, declared: false, discussion: [],
     };
@@ -206,7 +207,7 @@ function latestChange(timeline, refreshedAtIso) {
     }
   }
   return {
-    kind: 'committed', date: last.date,
+    kind: 'committed', date: last.date, commit: last.commit,
     interval: { from, to: last.date },
     orderEstablished: true, declared: false, discussion: [],
   };

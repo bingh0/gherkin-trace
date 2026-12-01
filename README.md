@@ -7,13 +7,13 @@ where spec lacks traceable intent, and a human can see where their scarce
 review attention is actually needed.
 
 **Status: contract complete.** The reviewed contract is 12 UAT-tier feature
-files — 174 authored scenarios, 190 after outline expansion (5 outlines) —
+files — 201 authored scenarios, 219 after outline expansion (7 outlines) —
 produced by [/scope](https://github.com/bingh0/gherkin-node-test) structured
 scoping interviews: the founding eight files human-ratified file by file, the
 later families ratified as conversation rulings with the journal as the
 record (the human reads no gt feature files — the tool's own working method).
 One design-tier file sits outside the reviewed contract
-(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 243/243. `run-manifest.ndjson` at the repo root and
+(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 276/276. `run-manifest.ndjson` at the repo root and
 `features/design/run-manifest.ndjson` beside the design tier are the committed
 account of the last run — the same artifact gt joins against in host
 projects, dogfooded from this repo's first commit.
@@ -239,9 +239,30 @@ dark. "Cannot tell" is always said, never converted to "all clear".
   scenario (so a scoping-time entry outlives the gap to build), an edit is
   judged against the union of live entries, and the whole entry — compound
   directions included — is spent at the scenario's first green after a
-  covered edit. An edit-then-green with no covering entry fires as
-  unsanctioned weakening. `gt dilution "<title>"` answers with one
-  scenario's full dated timeline; a title that is not watched is refused
+  covered edit. An entry is spent at a run, so it stays live for every edit
+  committed before that run: an in-direction edit in that stretch is
+  covered, and one against the entry's direction is a sanction violation.
+  An edit-then-green with no covering entry fires as unsanctioned
+  weakening. **Before and after, between two commits, is their order in the
+  history** (the first-parent line), never their commit dates: a rebase
+  stamps many commits with one second, and a date can be set to anything.
+  **A run recorded in a commit comes after the edits in that commit**: the
+  committed manifest is the account of running that commit's tree, so an
+  edit committed together with the run that returns to green couples to
+  the flip, and a passing run in a sanctioned edit's own commit spends the
+  sanction. A sanctioned deletion's confirmation lives through the run
+  recorded in the deletion's own commit, the run that witnessed it, and
+  retires at the next recorded run. A fence entry's date and a journal
+  entry's time are not commits, and are still compared as time — so a
+  commit backdated to before a review ruling is still read as made before
+  it. The engine never fails a refresh: if it is handed a commit that is no
+  longer on the line it read (the history was rewritten while the refresh
+  was reading it), the dilution signals are dark for that refresh and a
+  note says to run it again. A history rewritten in a way that leaves every
+  commit it read on the line is not detected.
+  `gt dilution "<title>"` answers with one scenario's full timeline, laid
+  out in the order of the history with each row's date and each run's
+  commit, uncommitted changes last; a title that is not watched is refused
   with a teaching rather than answered with an empty timeline.
 
 ## File contracts
