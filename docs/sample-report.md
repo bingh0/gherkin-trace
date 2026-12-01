@@ -9,7 +9,7 @@
 
      Committed as a sample because the live dogfood report mines a real
      conversation journal and stays local, like the run records it is
-     built from. (2026-12-01, gherkin-trace v0.3.1) -->
+     built from. (2026-12-01, gherkin-trace v0.3.2) -->
 
 # gherkin-trace report
 
@@ -56,363 +56,425 @@
 13. [possible-breach] "Corpus-wide provenance saturation is one condition, not hundreds of notes" (features/collapsing-corpus-conditions.feature)
    evidence: {"fence":"Manufactured silence, in every form","predates":false,"scenario":"Corpus-wide provenance saturation is one condition, not hundreds of notes","score":0.5}
    - also unrefined intent: {"statement":"declared intent no design scenario refines"}
-14. [possible-breach] "A harness notification never rings the reconsider bell" (features/respecting-the-fence.feature)
+14. [possible-breach] "A failing span inside a shallow clone is read though its commits share the boundary commit's second" (features/dilution.feature)
+   evidence: {"fence":"Pre-first-review watching","predates":false,"scenario":"A failing span inside a shallow clone is read though its commits share the boundary commit's second","score":0.5}
+   - also unrefined intent: {"statement":"declared intent no design scenario refines"}
+15. [possible-breach] "A sanctioned edit to a scenario a journal ruling reviewed is voiced by its confirmation, not as a quiet edit" (features/dilution.feature)
+   evidence: {"fence":"Agent-voice fence pressure","predates":false,"scenario":"A sanctioned edit to a scenario a journal ruling reviewed is voiced by its confirmation, not as a quiet edit","score":0.5}
+   - also unrefined intent: {"statement":"declared intent no design scenario refines"}
+16. [possible-breach] "Runs of an outline that recorded different rows, committed in the same second, keep their order" (features/dilution.feature)
+   evidence: {"fence":"Pre-first-review watching","predates":false,"scenario":"Runs of an outline that recorded different rows, committed in the same second, keep their order","score":0.5}
+   - also unrefined intent: {"statement":"declared intent no design scenario refines"}
+17. [possible-breach] "Two runs of an outline committed in the same second are two runs" (features/dilution.feature)
+   evidence: {"fence":"Pre-first-review watching","predates":false,"scenario":"Two runs of an outline committed in the same second are two runs","score":0.5}
+   - also unrefined intent: {"statement":"declared intent no design scenario refines"}
+18. [possible-breach] "A harness notification never rings the reconsider bell" (features/respecting-the-fence.feature)
    evidence: {"fence":"Agent-voice fence pressure","predates":false,"scenario":"A harness notification never rings the reconsider bell","score":0.5}
    - also unrefined intent: {"statement":"declared intent no design scenario refines"}
-15. [possible-breach] "An arguable match reads as a breach candidate" (features/respecting-the-fence.feature)
+19. [possible-breach] "An arguable match reads as a breach candidate" (features/respecting-the-fence.feature)
    evidence: {"fence":"Agent-voice fence pressure","predates":false,"scenario":"An arguable match reads as a breach candidate","score":0.5}
    - also unconsumed sanction: {"directions":["rewords"],"entryDate":"2026-08-11","line":129,"statement":"a ratified change never landed — the sanction stands unconsumed"}
    - also unrefined intent: {"statement":"declared intent no design scenario refines"}
-16. [possible-breach] "Reviewed status comes from mined ruling evidence" (features/review-provenance.feature)
+20. [possible-breach] "Reviewed status comes from mined ruling evidence" (features/review-provenance.feature)
    evidence: {"fence":"Mining fence rulings from the journal","predates":false,"scenario":"Reviewed status comes from mined ruling evidence","score":0.6}
    - also unrefined intent: {"statement":"declared intent no design scenario refines"}
-17. [orphan] "No spark rides on any row" (features/design/sidecar-blob.feature)
+21. [orphan] "No spark rides on any row" (features/design/sidecar-blob.feature)
    evidence: {"statement":"design scenario with no traced intent"}
-18. [orphan] "The blob is a v1 pane blob with every required field" (features/design/sidecar-blob.feature)
+22. [orphan] "The blob is a v1 pane blob with every required field" (features/design/sidecar-blob.feature)
    evidence: {"statement":"design scenario with no traced intent"}
-19. [orphan] "The blob matches the golden fixture's shape" (features/design/sidecar-blob.feature)
+23. [orphan] "The blob matches the golden fixture's shape" (features/design/sidecar-blob.feature)
    evidence: {"statement":"design scenario with no traced intent"}
-20. [unrefined] "A Node below the floor is told the floor and nothing is touched" (features/answering-scripts.feature)
+24. [unrefined] "A Node below the floor is told the floor and nothing is touched" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-21. [unrefined] "A closed pipe reported as end of file is a reader that stopped early" (features/answering-scripts.feature)
+25. [unrefined] "A closed pipe reported as end of file is a reader that stopped early" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-22. [unrefined] "A degraded refresh is still an answer and exits zero" (features/answering-scripts.feature)
+26. [unrefined] "A degraded refresh is still an answer and exits zero" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-23. [unrefined] "A failed refresh leaves no journal snapshot behind" (features/answering-scripts.feature)
+27. [unrefined] "A failed refresh leaves no journal snapshot behind" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-24. [unrefined] "A picture file that is damaged inside is a refusal a refresh recovers from [2]" (features/answering-scripts.feature)
+28. [unrefined] "A picture file that is damaged inside is a refusal a refresh recovers from [2]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-25. [unrefined] "A picture file that is damaged is a refusal a refresh recovers from [1]" (features/answering-scripts.feature)
+29. [unrefined] "A picture file that is damaged is a refusal a refresh recovers from [1]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-26. [unrefined] "A picture file that is empty is a refusal a refresh recovers from [3]" (features/answering-scripts.feature)
+30. [unrefined] "A picture file that is empty is a refusal a refresh recovers from [3]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-27. [unrefined] "A picture file that is missing is a refusal a refresh recovers from [4]" (features/answering-scripts.feature)
+31. [unrefined] "A picture file that is missing is a refusal a refresh recovers from [4]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-28. [unrefined] "A reader that stops early does not turn a failure into a refusal" (features/answering-scripts.feature)
+32. [unrefined] "A reader that stops early does not turn a failure into a refusal" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-29. [unrefined] "A reader that stops early does not turn a refusal into an answer" (features/answering-scripts.feature)
+33. [unrefined] "A reader that stops early does not turn a refusal into an answer" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-30. [unrefined] "A reader that stops early is not a failure" (features/answering-scripts.feature)
+34. [unrefined] "A reader that stops early is not a failure" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-31. [unrefined] "A refresh leaves no journal snapshot behind" (features/answering-scripts.feature)
+35. [unrefined] "A refresh leaves no journal snapshot behind" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-32. [unrefined] "A refresh removes what an interrupted refresh left behind" (features/answering-scripts.feature)
+36. [unrefined] "A refresh removes what an interrupted refresh left behind" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-33. [unrefined] "A refresh that builds the picture exits zero" (features/answering-scripts.feature)
+37. [unrefined] "A refresh that builds the picture exits zero" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-34. [unrefined] "A refresh that fails partway exits one" (features/answering-scripts.feature)
+38. [unrefined] "A refresh that fails partway exits one" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-35. [unrefined] "A refresh with every reader gone still builds the picture" (features/answering-scripts.feature)
+39. [unrefined] "A refresh with every reader gone still builds the picture" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-36. [unrefined] "A refusal exits two and touches nothing" (features/answering-scripts.feature)
+40. [unrefined] "A refusal exits two and touches nothing" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-37. [unrefined] "A usage error is a refusal, never a failure" (features/answering-scripts.feature)
+41. [unrefined] "A usage error is a refusal, never a failure" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-38. [unrefined] "An answer that cannot be written is a failure" (features/answering-scripts.feature)
+42. [unrefined] "An answer that cannot be written is a failure" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-39. [unrefined] "An error that is not damage to the picture is never reported as damage" (features/answering-scripts.feature)
+43. [unrefined] "An error that is not damage to the picture is never reported as damage" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-40. [unrefined] "Asking for help never runs a refresh" (features/answering-scripts.feature)
+44. [unrefined] "Asking for help never runs a refresh" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-41. [unrefined] "Node 100.0.0 answers the version with exit code 0 [7]" (features/answering-scripts.feature)
+45. [unrefined] "Node 100.0.0 answers the version with exit code 0 [7]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-42. [unrefined] "Node 22.17.0 answers the version with exit code 2 [1]" (features/answering-scripts.feature)
+46. [unrefined] "Node 22.17.0 answers the version with exit code 2 [1]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-43. [unrefined] "Node 24.15.9 answers the version with exit code 2 [3]" (features/answering-scripts.feature)
+47. [unrefined] "Node 24.15.9 answers the version with exit code 2 [3]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-44. [unrefined] "Node 24.16.0 answers the version with exit code 0 [4]" (features/answering-scripts.feature)
+48. [unrefined] "Node 24.16.0 answers the version with exit code 0 [4]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-45. [unrefined] "Node 24.16.1 answers the version with exit code 0 [5]" (features/answering-scripts.feature)
+49. [unrefined] "Node 24.16.1 answers the version with exit code 0 [5]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-46. [unrefined] "Node 24.9.0 answers the version with exit code 2 [2]" (features/answering-scripts.feature)
+50. [unrefined] "Node 24.9.0 answers the version with exit code 2 [2]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-47. [unrefined] "Node 25.0.0 answers the version with exit code 0 [6]" (features/answering-scripts.feature)
+51. [unrefined] "Node 25.0.0 answers the version with exit code 0 [6]" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-48. [unrefined] "The report on a picture damaged inside is a refusal" (features/answering-scripts.feature)
+52. [unrefined] "The report on a picture damaged inside is a refusal" (features/answering-scripts.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-49. [unrefined] "A binding status row with an unknown status fails the refresh loudly" (features/building-the-picture.feature)
+53. [unrefined] "A binding status row with an unknown status fails the refresh loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-50. [unrefined] "A huge corpus refreshes without size policing" (features/building-the-picture.feature)
+54. [unrefined] "A huge corpus refreshes without size policing" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-51. [unrefined] "A journal named with a treecontext too old to read it degrades the picture loudly" (features/building-the-picture.feature)
+55. [unrefined] "A journal named with a treecontext too old to read it degrades the picture loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-52. [unrefined] "A journal named without treecontext installed degrades the picture loudly" (features/building-the-picture.feature)
+56. [unrefined] "A journal named without treecontext installed degrades the picture loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-53. [unrefined] "A journal store an older treecontext wrote is read and left as it was" (features/building-the-picture.feature)
+57. [unrefined] "A journal store an older treecontext wrote is read and left as it was" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-54. [unrefined] "A journal written by a newer treecontext than the one installed degrades the picture loudly" (features/building-the-picture.feature)
+58. [unrefined] "A journal written by a newer treecontext than the one installed degrades the picture loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-55. [unrefined] "A missing journal degrades the picture loudly" (features/building-the-picture.feature)
+59. [unrefined] "A missing journal degrades the picture loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-56. [unrefined] "A named binding status source that is not there is reported, never dropped in silence" (features/building-the-picture.feature)
+60. [unrefined] "A named binding status source that is not there is reported, never dropped in silence" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-57. [unrefined] "A picture write that fails partway leaves the prior picture untouched" (features/building-the-picture.feature)
+61. [unrefined] "A picture write that fails partway leaves the prior picture untouched" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-58. [unrefined] "A query before the first refresh is refused with directions" (features/building-the-picture.feature)
+62. [unrefined] "A query before the first refresh is refused with directions" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-59. [unrefined] "A read-only journal store is read" (features/building-the-picture.feature)
+63. [unrefined] "A read-only journal store is read" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-60. [unrefined] "A refresh links the three sources into one picture" (features/building-the-picture.feature)
+64. [unrefined] "A refresh links the three sources into one picture" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-61. [unrefined] "A request to edit a feature file to fix an orphan is refused naming its owner [1]" (features/building-the-picture.feature)
+65. [unrefined] "A request to edit a feature file to fix an orphan is refused naming its owner [1]" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-62. [unrefined] "A request to mark a scenario as reviewed is refused naming its owner [3]" (features/building-the-picture.feature)
+66. [unrefined] "A request to mark a scenario as reviewed is refused naming its owner [3]" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-63. [unrefined] "A request to write a note into the journal is refused naming its owner [2]" (features/building-the-picture.feature)
+67. [unrefined] "A request to write a note into the journal is refused naming its owner [2]" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-64. [unrefined] "A row repeated inside one binding status source is not a disagreement" (features/building-the-picture.feature)
+68. [unrefined] "A row repeated inside one binding status source is not a disagreement" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-65. [unrefined] "A scenario its host could not run keeps that status in the picture" (features/building-the-picture.feature)
+69. [unrefined] "A scenario its host could not run keeps that status in the picture" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-66. [unrefined] "A scenario the runner never saw is flagged, never blank" (features/building-the-picture.feature)
+70. [unrefined] "A scenario the runner never saw is flagged, never blank" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-67. [unrefined] "A second refresh during a running refresh is refused" (features/building-the-picture.feature)
+71. [unrefined] "A second refresh during a running refresh is refused" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-68. [unrefined] "An empty corpus is a true stated state" (features/building-the-picture.feature)
+72. [unrefined] "An empty corpus is a true stated state" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-69. [unrefined] "An unparseable feature file becomes a named exception" (features/building-the-picture.feature)
+73. [unrefined] "An unparseable feature file becomes a named exception" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-70. [unrefined] "Binding status files inside installed packages and hidden directories are never read" (features/building-the-picture.feature)
+74. [unrefined] "Binding status files inside installed packages and hidden directories are never read" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-71. [unrefined] "Binding status kept in one manifest per feature directory is read whole" (features/building-the-picture.feature)
+75. [unrefined] "Binding status kept in one manifest per feature directory is read whole" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-72. [unrefined] "Binding status sources named explicitly replace the ones found" (features/building-the-picture.feature)
+76. [unrefined] "Binding status sources named explicitly replace the ones found" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-73. [unrefined] "Deleting the picture and refreshing rebuilds it identically" (features/building-the-picture.feature)
+77. [unrefined] "Deleting the picture and refreshing rebuilds it identically" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-74. [unrefined] "Missing binding status degrades the picture loudly" (features/building-the-picture.feature)
+78. [unrefined] "Missing binding status degrades the picture loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-75. [unrefined] "Missing feature files refuse a refresh" (features/building-the-picture.feature)
+79. [unrefined] "Missing feature files refuse a refresh" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-76. [unrefined] "Several binding status sources are named from the command line" (features/building-the-picture.feature)
+80. [unrefined] "Several binding status sources are named from the command line" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-77. [unrefined] "Sources are read and never modified" (features/building-the-picture.feature)
+81. [unrefined] "Sources are read and never modified" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-78. [unrefined] "The picture is one file with no write-ahead log" (features/building-the-picture.feature)
+82. [unrefined] "The picture is one file with no write-ahead log" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-79. [unrefined] "Two binding status sources that agree about a scenario are both read" (features/building-the-picture.feature)
+83. [unrefined] "Two binding status sources that agree about a scenario are both read" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-80. [unrefined] "Two binding status sources that disagree about a scenario fail the refresh loudly" (features/building-the-picture.feature)
+84. [unrefined] "Two binding status sources that disagree about a scenario fail the refresh loudly" (features/building-the-picture.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-81. [unrefined] "A corpus with a design tier keeps per-scenario refinement ranking" (features/collapsing-corpus-conditions.feature)
+85. [unrefined] "A corpus with a design tier keeps per-scenario refinement ranking" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-82. [unrefined] "A corpus with no design tier is one fact, not a flood" (features/collapsing-corpus-conditions.feature)
+86. [unrefined] "A corpus with no design tier is one fact, not a flood" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-83. [unrefined] "A fourth saturated title crosses into collapse" (features/collapsing-corpus-conditions.feature)
+87. [unrefined] "A fourth saturated title crosses into collapse" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-84. [unrefined] "Mass quarantine is rolled up by cause" (features/collapsing-corpus-conditions.feature)
+88. [unrefined] "Mass quarantine is rolled up by cause" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-85. [unrefined] "The report states corpus conditions in their own census" (features/collapsing-corpus-conditions.feature)
+89. [unrefined] "The report states corpus conditions in their own census" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-86. [unrefined] "Three quarantined files stay itemized" (features/collapsing-corpus-conditions.feature)
+90. [unrefined] "Three quarantined files stay itemized" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-87. [unrefined] "Three saturated titles stay itemized" (features/collapsing-corpus-conditions.feature)
+91. [unrefined] "Three saturated titles stay itemized" (features/collapsing-corpus-conditions.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-88. [unrefined] "A flat distribution withholds heat classification" (features/conversation-heat.feature)
+92. [unrefined] "A flat distribution withholds heat classification" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-89. [unrefined] "A region is presented in terms a reader can recognize" (features/conversation-heat.feature)
+93. [unrefined] "A region is presented in terms a reader can recognize" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-90. [unrefined] "An uncaptured region is presented from its discussion alone" (features/conversation-heat.feature)
+94. [unrefined] "An uncaptured region is presented from its discussion alone" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-91. [unrefined] "Discussion outliving the last spec change reads as contested" (features/conversation-heat.feature)
+95. [unrefined] "Discussion outliving the last spec change reads as contested" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-92. [unrefined] "Heavy discussion ended by a spec change reads as settled" (features/conversation-heat.feature)
+96. [unrefined] "Heavy discussion ended by a spec change reads as settled" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-93. [unrefined] "Heavy discussion with no scenarios reads as uncaptured" (features/conversation-heat.feature)
+97. [unrefined] "Heavy discussion with no scenarios reads as uncaptured" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-94. [unrefined] "Heavy is cut at the natural break in discussion density" (features/conversation-heat.feature)
+98. [unrefined] "Heavy is cut at the natural break in discussion density" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-95. [unrefined] "Little discussion and little spec reads as unexamined" (features/conversation-heat.feature)
+99. [unrefined] "Little discussion and little spec reads as unexamined" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-96. [unrefined] "Little discussion around a lapsed review never reads as quiet" (features/conversation-heat.feature)
+100. [unrefined] "Little discussion around a lapsed review never reads as quiet" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-97. [unrefined] "Little discussion around a stable reviewed spec reads as quiet" (features/conversation-heat.feature)
+101. [unrefined] "Little discussion around a stable reviewed spec reads as quiet" (features/conversation-heat.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-98. [unrefined] "A clean scenario still receives its full timeline" (features/dilution.feature)
+102. [unrefined] "A backdated edit committed after the spending run is not covered by the spent sanction" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-99. [unrefined] "A confirmation never outranks a contested region" (features/dilution.feature)
+103. [unrefined] "A backdated edit is placed where it was committed" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-100. [unrefined] "A confirmation retires at the scenario's next recorded verdict" (features/dilution.feature)
+104. [unrefined] "A clean scenario still receives its full timeline" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-101. [unrefined] "A declared edit carries pointers to its discussion" (features/dilution.feature)
+105. [unrefined] "A confirmation never outranks a contested region" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-102. [unrefined] "A declared edit outranks a never-run scenario" (features/dilution.feature)
+106. [unrefined] "A confirmation retires at a later run that shares the spending run's second" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-103. [unrefined] "A deletion confirmation retires at the corpus's next recorded run" (features/dilution.feature)
+107. [unrefined] "A confirmation retires at the scenario's next recorded verdict" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-104. [unrefined] "A failure before the host could not run the scenario stays in the span" (features/dilution.feature)
+108. [unrefined] "A declared edit carries pointers to its discussion" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-105. [unrefined] "A growing assertion count is never a mass signal" (features/dilution.feature)
+109. [unrefined] "A declared edit outranks a never-run scenario" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-106. [unrefined] "A quiet edit is flagged as changed without traced discussion" (features/dilution.feature)
+110. [unrefined] "A deletion confirmation lives through the run recorded in the very commit of the deletion" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-107. [unrefined] "A retitle in a shedding commit does not restart the series" (features/dilution.feature)
+111. [unrefined] "A deletion confirmation retires at a later run in another manifest, though that run is backdated" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-108. [unrefined] "A reviewed scenario deleted without sanction is a quiet removal" (features/dilution.feature)
+112. [unrefined] "A deletion confirmation retires at a run recorded in the deletion's own second, after it" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-109. [unrefined] "A run the host could not make never spends a sanction" (features/dilution.feature)
+113. [unrefined] "A deletion confirmation retires at the corpus's next recorded run" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-110. [unrefined] "A sanction entry is itself review provenance" (features/dilution.feature)
+114. [unrefined] "A deletion confirmation that lived through its own commit's run retires at the next recorded run" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-111. [unrefined] "A sanction entry without a direction is malformed" (features/dilution.feature)
+115. [unrefined] "A failure before the host could not run the scenario stays in the span" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-112. [unrefined] "A sanction violation ranks with breaches" (features/dilution.feature)
+116. [unrefined] "A growing assertion count is never a mass signal" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-113. [unrefined] "A sanctioned deletion is spent at the thread end" (features/dilution.feature)
+117. [unrefined] "A history whose commits all carry one second still shows an edit coupled to the flip" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-114. [unrefined] "A sanctioned in-direction edit consumes its entry as a confirmation" (features/dilution.feature)
+118. [unrefined] "A passing run recorded in the very commit of a sanctioned edit spends the sanction" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-115. [unrefined] "A scenario's recorded runs are read from whichever manifest holds its rows" (features/dilution.feature)
+119. [unrefined] "A quiet edit is flagged as changed without traced discussion" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-116. [unrefined] "A span crossing truncated history is never guessed" (features/dilution.feature)
+120. [unrefined] "A retitle in a shedding commit does not restart the series" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-117. [unrefined] "A spent sanction covers nothing further" (features/dilution.feature)
+121. [unrefined] "A reviewed scenario deleted without sanction is a quiet removal" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-118. [unrefined] "A timeline asked for an unknown title is a refusal" (features/dilution.feature)
+122. [unrefined] "A run the host could not make never spends a sanction" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-119. [unrefined] "An edit covered by one of several live sanctions confirms exactly once" (features/dilution.feature)
+123. [unrefined] "A sanction entry is itself review provenance" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-120. [unrefined] "An edit outside every live sanction's direction is a violation" (features/dilution.feature)
+124. [unrefined] "A sanction entry without a direction is malformed" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-121. [unrefined] "An edit while the host could not run the scenario couples to the return to green" (features/dilution.feature)
+125. [unrefined] "A sanction violation ranks with breaches" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-122. [unrefined] "An outline its host could not run is not recorded as failing" (features/dilution.feature)
+126. [unrefined] "A sanctioned deletion is spent at the thread end" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-123. [unrefined] "An unsanctioned edit coupled to a verdict flip is sighted" (features/dilution.feature)
+127. [unrefined] "A sanctioned drop is not reported as shed assertions because an earlier sanctioned edit shares its second" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-124. [unrefined] "An untouched sanction stands as an unconsumed notice" (features/dilution.feature)
+128. [unrefined] "A sanctioned edit and a passing run in one second are read in the order they were committed: the run after [1]" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-125. [unrefined] "Deleting Examples rows sheds assertion mass" (features/dilution.feature)
+129. [unrefined] "A sanctioned edit and a passing run in one second are read in the order they were committed: the run before [2]" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-126. [unrefined] "Deleting an unconsumed entry retires its notice" (features/dilution.feature)
+130. [unrefined] "A sanctioned in-direction edit consumes its entry as a confirmation" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-127. [unrefined] "Dilution shapes rank in defiance order" (features/dilution.feature)
+131. [unrefined] "A scenario's recorded runs are read from whichever manifest holds its rows" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-128. [unrefined] "Missing change history leaves dilution signals dark and named" (features/dilution.feature)
+132. [unrefined] "A scenario's verdicts read from two manifests are read in the order they were committed, though the runs are backdated" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-129. [unrefined] "Shedding assertions under green is sighted with its count series" (features/dilution.feature)
+133. [unrefined] "A second edit made after the spending run, in the sanctioned edit's own second, is not covered: reviewed by a journal ruling [1]" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-130. [unrefined] "The dilution timeline lays out a sighted scenario's history in dated order" (features/dilution.feature)
+134. [unrefined] "A second edit made after the spending run, in the sanctioned edit's own second, is not covered: reviewed by the fence entry alone [2]" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+135. [unrefined] "A second sanctioned edit in the very commit of the spending run is covered" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+136. [unrefined] "A span crossing truncated history is never guessed" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+137. [unrefined] "A spent sanction covers nothing further" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+138. [unrefined] "A timeline asked for an unknown title is a refusal" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+139. [unrefined] "An edit against a live sanction's direction, made before the run that spends it, is a violation" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+140. [unrefined] "An edit committed before the failure, in the same second, does not couple to the flip" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+141. [unrefined] "An edit covered by one of several live sanctions confirms exactly once" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+142. [unrefined] "An edit in the very commit of the last passing run before a failure does not couple to the flip" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+143. [unrefined] "An edit in the very commit of the run that returns to green couples to the flip" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+144. [unrefined] "An edit outside every live sanction's direction is a violation" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+145. [unrefined] "An edit while the host could not run the scenario couples to the return to green" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+146. [unrefined] "An outline its host could not run is not recorded as failing" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+147. [unrefined] "An uncommitted change is listed last in the timeline, after every commit" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+148. [unrefined] "An unsanctioned edit coupled to a verdict flip is sighted" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+149. [unrefined] "An unsanctioned shed after a sanctioned drop was spent is still sighted" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+150. [unrefined] "An untouched sanction stands as an unconsumed notice" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+151. [unrefined] "Deleting Examples rows sheds assertion mass" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+152. [unrefined] "Deleting an unconsumed entry retires its notice" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+153. [unrefined] "Dilution shapes rank in defiance order" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+154. [unrefined] "Missing change history leaves dilution signals dark and named" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+155. [unrefined] "Shedding assertions under green is sighted with its count series" (features/dilution.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+156. [unrefined] "The dilution timeline lays out a sighted scenario's history in dated order" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
    - also unconsumed sanction: {"directions":["rewords"],"entryDate":"2026-08-11","line":122,"statement":"a ratified change never landed — the sanction stands unconsumed"}
-131. [unrefined] "A refresh over unchanged sources changes only the stated refresh time" (features/reporting-to-the-human.feature)
+157. [unrefined] "The timeline follows the history when an edit is backdated, and each run names its commit" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-132. [unrefined] "No report comes from a failed refresh" (features/reporting-to-the-human.feature)
+158. [unrefined] "The timeline shows a sanction spent at the run that spent it" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-133. [unrefined] "Re-emitting over an unchanged picture is byte-identical" (features/reporting-to-the-human.feature)
+159. [unrefined] "Two sanctioned drops, the later one backdated, are not reported as shed assertions" (features/dilution.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-134. [unrefined] "The report carries the review and coverage state" (features/reporting-to-the-human.feature)
+160. [unrefined] "A refresh over unchanged sources changes only the stated refresh time" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-135. [unrefined] "The report opens with the attention list" (features/reporting-to-the-human.feature)
+161. [unrefined] "No report comes from a failed refresh" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-136. [unrefined] "The report states its inputs" (features/reporting-to-the-human.feature)
+162. [unrefined] "Re-emitting over an unchanged picture is byte-identical" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-137. [unrefined] "The report's attention section matches the attention list answer" (features/reporting-to-the-human.feature)
+163. [unrefined] "The report carries the review and coverage state" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-138. [unrefined] "A fence in both places reads from beside the features and names the shadowed root" (features/respecting-the-fence.feature)
+164. [unrefined] "The report opens with the attention list" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-139. [unrefined] "A missing fence file leaves fence signals dark and named" (features/respecting-the-fence.feature)
+165. [unrefined] "The report states its inputs" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-140. [unrefined] "A named guardian is cited, never a breach" (features/respecting-the-fence.feature)
+166. [unrefined] "The report's attention section matches the attention list answer" (features/reporting-to-the-human.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-141. [unrefined] "A reaffirmed ruling clears fence-under-pressure" (features/respecting-the-fence.feature)
+167. [unrefined] "A fence in both places reads from beside the features and names the shadowed root" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-142. [unrefined] "A scenario inside fenced territory reads as a breach" (features/respecting-the-fence.feature)
+168. [unrefined] "A missing fence file leaves fence signals dark and named" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-143. [unrefined] "A scenario predating the fence ruling still reads as a breach" (features/respecting-the-fence.feature)
+169. [unrefined] "A named guardian is cited, never a breach" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-144. [unrefined] "Fenced silence cites the ruling" (features/respecting-the-fence.feature)
+170. [unrefined] "A reaffirmed ruling clears fence-under-pressure" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-145. [unrefined] "The fence is found beside the feature files first" (features/respecting-the-fence.feature)
+171. [unrefined] "A scenario inside fenced territory reads as a breach" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-146. [unrefined] "User discussion after the ruling reads as fence-under-pressure" (features/respecting-the-fence.feature)
+172. [unrefined] "A scenario predating the fence ruling still reads as a breach" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-147. [unrefined] "A harness notification is never ruling evidence" (features/review-provenance.feature)
+173. [unrefined] "Fenced silence cites the ruling" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-148. [unrefined] "Ambiguous ruling evidence surfaces as a candidate, not a review" (features/review-provenance.feature)
+174. [unrefined] "The fence is found beside the feature files first" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-149. [unrefined] "Review expires when the body changes after the ruling" (features/review-provenance.feature)
+175. [unrefined] "User discussion after the ruling reads as fence-under-pressure" (features/respecting-the-fence.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-150. [unrefined] "The invariant check names the scenario that breaks intent coverage" (features/review-provenance.feature)
+176. [unrefined] "A harness notification is never ruling evidence" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-151. [unrefined] "The invariant check reports a complete reviewed set" (features/review-provenance.feature)
+177. [unrefined] "Ambiguous ruling evidence surfaces as a candidate, not a review" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-152. [unrefined] "The latest of conflicting rulings decides reviewed status" (features/review-provenance.feature)
+178. [unrefined] "Review expires when the body changes after the ruling" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-153. [unrefined] "Unestablishable order falls to reviewed-then-changed" (features/review-provenance.feature)
+179. [unrefined] "The invariant check names the scenario that breaks intent coverage" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-154. [unrefined] "Words the developer did not type are never ruling evidence: a message from another session in the user turn [2]" (features/review-provenance.feature)
+180. [unrefined] "The invariant check reports a complete reviewed set" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-155. [unrefined] "Words the developer did not type are never ruling evidence: a note that only claims to be the developer's [5]" (features/review-provenance.feature)
+181. [unrefined] "The latest of conflicting rulings decides reviewed status" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-156. [unrefined] "Words the developer did not type are never ruling evidence: a subagent's hand-back in the user turn [1]" (features/review-provenance.feature)
+182. [unrefined] "Unestablishable order falls to reviewed-then-changed" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-157. [unrefined] "Words the developer did not type are never ruling evidence: a turn the journal marks as the client's envelope [3]" (features/review-provenance.feature)
+183. [unrefined] "Words the developer did not type are never ruling evidence: a message from another session in the user turn [2]" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-158. [unrefined] "Words the developer did not type are never ruling evidence: an assistant's turn [4]" (features/review-provenance.feature)
+184. [unrefined] "Words the developer did not type are never ruling evidence: a note that only claims to be the developer's [5]" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-159. [unrefined] "Words the developer pasted are the developer's" (features/review-provenance.feature)
+185. [unrefined] "Words the developer did not type are never ruling evidence: a subagent's hand-back in the user turn [1]" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-160. [unrefined] "A never-run scenario outranks an orphan" (features/routing-attention.feature)
+186. [unrefined] "Words the developer did not type are never ruling evidence: a turn the journal marks as the client's envelope [3]" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-161. [unrefined] "A signal pile-up appears once at its top tier with all evidence" (features/routing-attention.feature)
+187. [unrefined] "Words the developer did not type are never ruling evidence: an assistant's turn [4]" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-162. [unrefined] "An empty list means empty" (features/routing-attention.feature)
+188. [unrefined] "Words the developer pasted are the developer's" (features/review-provenance.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-163. [unrefined] "An empty list names what it could not see" (features/routing-attention.feature)
+189. [unrefined] "A never-run scenario outranks an orphan" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-164. [unrefined] "Equal-rank items order deterministically" (features/routing-attention.feature)
+190. [unrefined] "A signal pile-up appears once at its top tier with all evidence" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-165. [unrefined] "Exception overflow is grouped, never truncated" (features/routing-attention.feature)
+191. [unrefined] "An empty list means empty" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-166. [unrefined] "One ranked list with evidence per item" (features/routing-attention.feature)
+192. [unrefined] "An empty list names what it could not see" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-167. [unrefined] "A dark signal family is a dark row, never a clear one" (features/sidecar-blob.feature)
+193. [unrefined] "Equal-rank items order deterministically" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-168. [unrefined] "A degraded picture cannot look healthy at a glance" (features/sidecar-blob.feature)
+194. [unrefined] "Exception overflow is grouped, never truncated" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-169. [unrefined] "A reader never observes a half-written blob" (features/sidecar-blob.feature)
+195. [unrefined] "One ranked list with evidence per item" (features/routing-attention.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-170. [unrefined] "A refused refresh leaves the blob untouched" (features/sidecar-blob.feature)
+196. [unrefined] "A dark signal family is a dark row, never a clear one" (features/sidecar-blob.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-171. [unrefined] "Rewriting over unchanged sources changes only the stated refresh time" (features/sidecar-blob.feature)
+197. [unrefined] "A degraded picture cannot look healthy at a glance" (features/sidecar-blob.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-172. [unrefined] "Withheld heat is a dark row, not a missing one" (features/sidecar-blob.feature)
+198. [unrefined] "A reader never observes a half-written blob" (features/sidecar-blob.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-173. [unrefined] "A user ruling confirming a rename heals the broken thread" (features/surviving-renames.feature)
+199. [unrefined] "A refused refresh leaves the blob untouched" (features/sidecar-blob.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-174. [unrefined] "An unconfirmable rename breaks visibly with candidates" (features/surviving-renames.feature)
+200. [unrefined] "Rewriting over unchanged sources changes only the stated refresh time" (features/sidecar-blob.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-175. [unrefined] "Deleting a reviewed scenario is reported, never silent" (features/surviving-renames.feature)
+201. [unrefined] "Withheld heat is a dark row, not a missing one" (features/sidecar-blob.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-176. [unrefined] "Links survive a move and a retitle" (features/surviving-renames.feature)
+202. [unrefined] "A user ruling confirming a rename heals the broken thread" (features/surviving-renames.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-177. [unrefined] "Review survives a pure rename" (features/surviving-renames.feature)
+203. [unrefined] "An unconfirmable rename breaks visibly with candidates" (features/surviving-renames.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-178. [unrefined] "The former title stays visible in history" (features/surviving-renames.feature)
+204. [unrefined] "Deleting a reviewed scenario is reported, never silent" (features/surviving-renames.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-179. [unrefined] "A downward lookup at the design tier reorients the asker [2]" (features/tracing-intent.feature)
+205. [unrefined] "Links survive a move and a retitle" (features/surviving-renames.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-180. [unrefined] "A downward lookup lists refinements with binding status" (features/tracing-intent.feature)
+206. [unrefined] "Review survives a pure rename" (features/surviving-renames.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-181. [unrefined] "A lookup miss returns near matches and freshness" (features/tracing-intent.feature)
+207. [unrefined] "The former title stays visible in history" (features/surviving-renames.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-182. [unrefined] "A upward lookup at the UAT tier reorients the asker [1]" (features/tracing-intent.feature)
+208. [unrefined] "A downward lookup at the design tier reorients the asker [2]" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-183. [unrefined] "An empty neighborhood names each absence" (features/tracing-intent.feature)
+209. [unrefined] "A downward lookup lists refinements with binding status" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-184. [unrefined] "An orphan neighborhood offers candidate parents with evidence" (features/tracing-intent.feature)
+210. [unrefined] "A lookup miss returns near matches and freshness" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-185. [unrefined] "An upward lookup names the intent behind a design scenario" (features/tracing-intent.feature)
+211. [unrefined] "A upward lookup at the UAT tier reorients the asker [1]" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-186. [unrefined] "Every trace answer carries freshness" (features/tracing-intent.feature)
+212. [unrefined] "An empty neighborhood names each absence" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-187. [unrefined] "The exception view lists orphans and unrefined intent" (features/tracing-intent.feature)
+213. [unrefined] "An orphan neighborhood offers candidate parents with evidence" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
-188. [unrefined] "The neighborhood view gathers everything around a scenario" (features/tracing-intent.feature)
+214. [unrefined] "An upward lookup names the intent behind a design scenario" (features/tracing-intent.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+215. [unrefined] "Every trace answer carries freshness" (features/tracing-intent.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+216. [unrefined] "The exception view lists orphans and unrefined intent" (features/tracing-intent.feature)
+   evidence: {"statement":"declared intent no design scenario refines"}
+217. [unrefined] "The neighborhood view gathers everything around a scenario" (features/tracing-intent.feature)
    evidence: {"statement":"declared intent no design scenario refines"}
 (possible-breach: 1 item(s) absorbed into higher tiers)
-(unrefined: 16 item(s) absorbed into higher tiers)
+(unrefined: 20 item(s) absorbed into higher tiers)
 (confirmation: 2 item(s) absorbed into higher tiers)
 limitation: heat dark — this list cannot see it
 limitation: provenance dark — this list cannot see it
@@ -437,7 +499,7 @@ heat is dark — no journal to mine.
 
 ## Inputs
 
-Refresh time: 2026-12-01 01:38
+Refresh time: 2026-12-01 13:37
 Sources read:
 - feature files (13):
   - features/answering-scripts.feature
@@ -467,4 +529,4 @@ Notes: 5
 - a scenario guards the fence entry "Truncating exception lists" — its lexical match is suppressed by the guarded-by transcription (fence line 53).
 - a scenario guards the fence entry "Truncating exception lists" — its lexical match is suppressed by the guarded-by transcription (fence line 53).
 Exceptions: 0
-Tool: gherkin-trace v0.3.1
+Tool: gherkin-trace v0.3.2
