@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { resolveSources } = require('./sources');
 const { openForQuery, unreadablePicture } = require('./picture');
-const { compareCodePoints, sha256, canonJson } = require('./util');
+const { compareCodePoints, sha256, canonJson, relToRoot } = require('./util');
 
 // Trace lookups — the correlation questions only the join can answer.
 // Every answer carries freshness: the refresh time it stands on and whether
@@ -102,7 +102,9 @@ function sourcesChangedSince(src, stored) {
   }
   const current = {
     features: featureHashes,
-    manifest: fileHash(src.manifest),
+    manifest: src.manifests.length === 0 ? null
+      : src.manifests.length === 1 ? fileHash(src.manifests[0])
+        : Object.fromEntries(src.manifests.map((m) => [relToRoot(src.root, m), fileHash(m)])),
     journal: journalHash,
     fence: fileHash(src.fence),
   };

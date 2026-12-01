@@ -178,28 +178,52 @@ function entriesPush(arr, e) {
  * are read (bare 0.8.0 rows; 0.9.0 line-1 declaration skipped — history
  * mining is best-effort and never fails the refresh).
  * @param {string} root
- * @param {string | null} manifestRel root-relative POSIX path, or null when no manifest
+ * @param {string[]} manifestRels root-relative POSIX paths of every manifest read; empty when none
  * @returns {{
  *   available: boolean,
  *   runs: Array<{commit: string, date: string}>,
  *   series: Map<string, Array<{date: string, status: string}>>,
  * }}
  */
-function collectVerdicts(root, manifestRel) {
+function collectVerdicts(root, manifestRels) {
   /** @type {Map<string, Array<{date: string, status: string}>>} */
   const series = new Map();
   /** @type {Array<{commit: string, date: string}>} */
   const runs = [];
-  if (manifestRel === null) return { available: false, runs, series };
+  // gnt writes one manifest per feature directory. Each has its own
+  // history; a commit that rewrote several is one recorded run, and a
+  // scenario's verdicts come from whichever manifest holds its rows.
+  /** @type {Set<string>} */
+  const seen = new Set();
+  for (const manifestRel of manifestRels) {
+    collectOne(root, manifestRel, series, runs, seen);
+  }
+  if (manifestRels.length > 1) {
+    runs.sort((a, b) => compareCodePoints(a.date, b.date));
+    for (const arr of series.values()) arr.sort((a, b) => compareCodePoints(a.date, b.date));
+  }
+  return { available: runs.length > 0, runs, series };
+}
+
+/**
+ * @param {string} root @param {string} manifestRel
+ * @param {Map<string, Array<{date: string, status: string}>>} series
+ * @param {Array<{commit: string, date: string}>} runs
+ * @param {Set<string>} seen commits already counted as a run
+ */
+function collectOne(root, manifestRel, series, runs, seen) {
   const log = git(root, ['log', '--first-parent', '--reverse', '--format=%H %cI', '--', manifestRel]);
-  if (log === null || log.trim() === '') return { available: false, runs, series };
+  if (log === null || log.trim() === '') return;
   for (const line of log.trim().split('\n')) {
     const sp = line.indexOf(' ');
     const commit = line.slice(0, sp);
     const date = toUtc(line.slice(sp + 1));
     const blob = git(root, ['show', `${commit}:${manifestRel}`]);
     if (blob === null) continue;
-    runs.push({ commit, date });
+    if (!seen.has(commit)) {
+      seen.add(commit);
+      runs.push({ commit, date });
+    }
     const manifestDir = path.posix.dirname(manifestRel);
     // The path contract is per-account (0.9.0 compat ruling): a DECLARED
     // account's rows resolve against the manifest's own location; a bare
@@ -234,7 +258,6 @@ function collectVerdicts(root, manifestRel) {
       series.set(k, arr);
     }
   }
-  return { available: runs.length > 0, runs, series };
 }
 
 /**

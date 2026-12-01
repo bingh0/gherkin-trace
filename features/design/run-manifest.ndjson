@@ -1,0 +1,9 @@
+{"run-manifest":1}
+{"file":"sidecar-blob.feature","title":"A failed refresh emits the broken shape","status":"passed"}
+{"file":"sidecar-blob.feature","title":"Attention tiers map onto the closed status enum","status":"passed"}
+{"file":"sidecar-blob.feature","title":"Blob strings carry no control bytes even when sources do","status":"passed"}
+{"file":"sidecar-blob.feature","title":"No spark rides on any row","status":"passed"}
+{"file":"sidecar-blob.feature","title":"The blob directory and write are owner-only and same-directory atomic","status":"passed"}
+{"file":"sidecar-blob.feature","title":"The blob is a v1 pane blob with every required field","status":"passed"}
+{"file":"sidecar-blob.feature","title":"The blob is written after the refresh record","status":"passed"}
+{"file":"sidecar-blob.feature","title":"The blob matches the golden fixture's shape","status":"passed"}

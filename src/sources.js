@@ -7,7 +7,7 @@ const { compareCodePoints } = require('./util');
  * @typedef {{
  *   root?: string,
  *   featuresDir?: string,
- *   manifest?: string | null,
+ *   manifest?: string | string[] | null,
  *   journal?: string | null,
  *   journalNamespace?: string,
  *   fence?: string | null,
@@ -21,7 +21,8 @@ const { compareCodePoints } = require('./util');
  *   featuresDir: string,
  *   featuresDirExists: boolean,
  *   featureFiles: string[],
- *   manifest: string | null,
+ *   manifests: string[],
+ *   missingManifests: string[],
  *   journal: string | null,
  *   journalNamespace: string,
  *   fence: string | null,
@@ -58,7 +59,7 @@ function resolveSources(opts = {}) {
     featuresDir,
     featuresDirExists,
     featureFiles: rel,
-    manifest: optionalFile(root, opts.manifest, 'run-manifest.ndjson'),
+    ...resolveManifests(root, featuresDir, featuresDirExists, opts.manifest),
     journal: opts.journal ? existingOrNull(path.resolve(root, opts.journal)) : null,
     journalNamespace: opts.journalNamespace ?? 'project',
     fence,
@@ -88,16 +89,65 @@ function resolveFence(root, featuresDir, given) {
   return { fence: atRoot, shadowedFence: null };
 }
 
+/** The name gnt's README gives a run manifest, and the one looked for. */
+const MANIFEST_NAME = 'run-manifest.ndjson';
+
 /**
- * An explicitly-null option means "no such source"; a string names it; an
- * omitted option falls to the conventional path. Either way a path that
- * does not exist resolves to null — an absent source, not a crash.
- * @param {string} root @param {string | null | undefined} given
- * @param {string} conventional @returns {string | null}
+ * The run manifests a refresh reads. gnt writes one manifest per feature
+ * directory, so a project with a design tier has at least two; reading
+ * only one of them would report every scenario of the others as never
+ * run. Unnamed, they are found: the one at the root, and every file named
+ * `run-manifest.ndjson` under the features directory. Named, the paths
+ * given are read and nothing is looked for; a named path that does not
+ * exist is reported, never silently dropped. An explicit null means "no
+ * such source". The list is sorted by root-relative path: the order
+ * decides nothing but must not vary.
+ * @param {string} root @param {string} featuresDir @param {boolean} featuresDirExists
+ * @param {string | string[] | null | undefined} given
+ * @returns {{ manifests: string[], missingManifests: string[] }}
  */
-function optionalFile(root, given, conventional) {
-  if (given === null) return null;
-  return existingOrNull(path.resolve(root, given ?? conventional));
+function resolveManifests(root, featuresDir, featuresDirExists, given) {
+  if (given === null) return { manifests: [], missingManifests: [] };
+  /** @type {string[]} */
+  let candidates;
+  /** @type {string[]} */
+  const missing = [];
+  if (given !== undefined) {
+    candidates = [];
+    for (const g of Array.isArray(given) ? given : [given]) {
+      const abs = path.resolve(root, g);
+      if (fs.existsSync(abs)) candidates.push(abs);
+      else missing.push(abs);
+    }
+  } else {
+    candidates = [];
+    const atRoot = path.join(root, MANIFEST_NAME);
+    if (fs.existsSync(atRoot)) candidates.push(atRoot);
+    if (featuresDirExists) findNamed(featuresDir, MANIFEST_NAME, candidates);
+  }
+  const rel = (/** @type {string} */ p) => path.relative(root, p).split(path.sep).join('/');
+  const manifests = [...new Set(candidates)].sort((a, b) => compareCodePoints(rel(a), rel(b)));
+  return { manifests, missingManifests: missing.sort(compareCodePoints) };
+}
+
+/**
+ * Look for manifests under the features directory. Installed packages and
+ * hidden directories are never a project's own feature directories — with
+ * the features directory set to the root itself, a manifest shipped inside
+ * a dependency, or a file of the same name in `.git` or in gt's own
+ * picture directory, must not be read as this project's account. A name
+ * that leads nowhere (a dangling link) is not a manifest.
+ * @param {string} dir @param {string} name @param {string[]} acc absolute paths
+ */
+function findNamed(dir, name, acc) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) findNamed(full, name, acc);
+    } else if (entry.name === name && fs.existsSync(full)) {
+      acc.push(full);
+    }
+  }
 }
 
 /** @param {string} p @returns {string | null} */

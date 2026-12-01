@@ -4,7 +4,7 @@ const path = require('node:path');
 const { parseFeature } = require('gherkin-node-test');
 const { resolveSources } = require('./sources');
 const { readManifest } = require('./manifest');
-const { openJournal, TREECONTEXT_MISSING, TREECONTEXT_TOO_OLD } = require('./journal');
+const { openJournal, TREECONTEXT_MISSING, TREECONTEXT_TOO_OLD, JOURNAL_TOO_NEW } = require('./journal');
 const { buildPicture } = require('./picture');
 const { collectHistory, outlineBase } = require('./history');
 const { resolveRefinements } = require('./refine');
@@ -17,7 +17,9 @@ const { parseFence, computeFenceSignals, mentionsTopic } = require('./fence');
 const { collectSanctions, collectVerdicts, computeDilution, truncationBoundary } = require('./dilution');
 const { GtRefusal, GtRefreshFailure } = require('./errors');
 const { saturationCondition, quarantineCondition, tierAbsenceCondition } = require('./conditions');
-const { sha256, formatTime, compareCodePoints, canonJson, jkey, excerpt } = require('./util');
+const {
+  sha256, formatTime, compareCodePoints, canonJson, jkey, excerpt, relToRoot,
+} = require('./util');
 
 /** @typedef {import('./sources').GtOptions} GtOptions */
 /** @typedef {import('./picture').PNode} PNode */
@@ -184,15 +186,44 @@ async function runRefresh(src, refreshedAt) {
   // --- source two: binding status (the run manifest) ----------------------
   /** @type {Map<string, string> | null} */
   let binding = null;
-  /** @type {string | null} */
+  // One manifest is recorded as it always was — its path, its hash — so a
+  // project with one manifest builds the picture it built before. Several
+  // are recorded as a list of paths and a hash per path.
+  /** @type {string | Record<string, string> | null} */
   let manifestHash = null;
-  if (src.manifest !== null) {
-    const bytes = fs.readFileSync(src.manifest);
-    manifestHash = sha256(bytes);
+  const manifestRels = src.manifests.map((m) => relToRoot(src.root, m));
+  for (const m of src.missingManifests) {
+    notes.push(`a run manifest was named and is not there: ${relToRoot(src.root, m)} — `
+      + 'nothing was read from it.');
+  }
+  if (src.manifests.length > 0) {
     binding = new Map();
-    for (const row of readManifest(src.manifest, src.root)) {
-      binding.set(jkey(row.file, row.title), row.status);
-    }
+    /** @type {Record<string, string>} */
+    const hashes = {};
+    /** @type {Map<string, string>} scenario key → the manifest that spoke for it */
+    const spokenBy = new Map();
+    src.manifests.forEach((abs, i) => {
+      const rel = manifestRels[i];
+      hashes[rel] = sha256(fs.readFileSync(abs));
+      for (const row of readManifest(abs, src.root)) {
+        const k = jkey(row.file, row.title);
+        const prior = binding?.get(k);
+        // Within one manifest a repeated row is that file's own business
+        // and reads as it always did (the later row stands); it is two
+        // FILES disagreeing that cannot be settled without guessing.
+        if (prior !== undefined && prior !== row.status && spokenBy.get(k) !== rel) {
+          // Two accounts of one scenario that disagree: neither can be
+          // preferred without guessing, and a guess here would misstate
+          // what ran. Loud, like any corrupt account.
+          throw new Error(
+            `binding status sources disagree about "${row.title}" (${row.file}): `
+            + `${spokenBy.get(k)} says ${prior}, ${rel} says ${row.status}`);
+        }
+        binding?.set(k, row.status);
+        spokenBy.set(k, rel);
+      }
+    });
+    manifestHash = manifestRels.length === 1 ? hashes[manifestRels[0]] : hashes;
   }
 
   // --- the fence: transcribed negative intent ------------------------------
@@ -292,14 +323,15 @@ async function runRefresh(src, refreshedAt) {
   /** @type {Set<string>} */
   const saturatedTitles = new Set();
   // A store named but unreadable because the peer that reads it is not
-  // installed, or is too old to carry the door gt reads through, is an
-  // absent source, not a broken picture (ruled 2026-10-08): the picture
+  // installed, is too old to carry the door gt reads through, or is older
+  // than the treecontext that wrote the store, is an absent source, not a
+  // broken picture (ruled 2026-10-08, extended 2026-12-01): the picture
   // builds from the rest, the journal is named absent with the install or
   // upgrade teaching, and its signal families go dark.
   const journal = src.journal === null ? null
     : await openJournal(src.journal, src.journalNamespace).catch((e) => {
       const code = /** @type {{code?: string}} */ (e).code;
-      if (code !== TREECONTEXT_MISSING && code !== TREECONTEXT_TOO_OLD) throw e;
+      if (code !== TREECONTEXT_MISSING && code !== TREECONTEXT_TOO_OLD && code !== JOURNAL_TOO_NEW) throw e;
       notes.push(`journal ${relToRoot(src.root, /** @type {string} */ (src.journal))} named but not read: `
         + (e instanceof Error ? e.message : String(e)));
       return null;
@@ -337,6 +369,7 @@ async function runRefresh(src, refreshedAt) {
               createdAt: h.createdAt,
               role: typeof meta.role === 'string' ? meta.role : null,
               sessionId: typeof meta.session_id === 'string' ? meta.session_id : null,
+              kind: typeof meta.kind === 'string' ? meta.kind : null,
               content: h.content,
               excerpt: excerpt(h.content, 240),
             });
@@ -402,6 +435,7 @@ async function runRefresh(src, refreshedAt) {
           createdAt: h.createdAt,
           role: typeof meta.role === 'string' ? meta.role : null,
           sessionId: typeof meta.session_id === 'string' ? meta.session_id : null,
+          kind: typeof meta.kind === 'string' ? meta.kind : null,
           content: h.content,
           excerpt: excerpt(h.content, 240),
         };
@@ -417,6 +451,7 @@ async function runRefresh(src, refreshedAt) {
             createdAt: h.createdAt,
             role: typeof meta.role === 'string' ? meta.role : null,
             sessionId: typeof meta.session_id === 'string' ? meta.session_id : null,
+            kind: typeof meta.kind === 'string' ? meta.kind : null,
             content: h.content,
             excerpt: excerpt(h.content, 240),
           };
@@ -502,8 +537,7 @@ async function runRefresh(src, refreshedAt) {
   // --- spec dilution: the watched set, sanctions, and sightings ------------
   const sanctions = src.fence === null || fenceText === null ? []
     : collectSanctions(src.root, relToRoot(src.root, src.fence) || 'OUT-OF-SCOPE.md', fenceText);
-  const verdicts = collectVerdicts(src.root,
-    src.manifest === null ? null : relToRoot(src.root, src.manifest));
+  const verdicts = collectVerdicts(src.root, manifestRels);
   /** @type {Set<string>} */
   const reviewedKeys = new Set();
   for (const c of corpus) {
@@ -937,7 +971,7 @@ async function runRefresh(src, refreshedAt) {
   /** @type {string[]} */
   const absent = [];
   const darkSet = new Set(UNBUILT_SIGNALS);
-  if (src.manifest === null) {
+  if (src.manifests.length === 0) {
     absent.push('binding status');
     darkSet.add('binding signals');
   }
@@ -962,7 +996,8 @@ async function runRefresh(src, refreshedAt) {
 
   const sources = {
     featureFiles: src.featureFiles,
-    manifest: src.manifest === null ? null : relToRoot(src.root, src.manifest),
+    manifest: manifestRels.length === 0 ? null
+      : manifestRels.length === 1 ? manifestRels[0] : manifestRels,
     journal: journal === null ? null : relToRoot(src.root, /** @type {string} */ (src.journal)),
     fence: src.fence === null ? null : relToRoot(src.root, src.fence),
   };
@@ -1046,12 +1081,6 @@ function firstDuplicateTitle(scenarios) {
     seen.add(s.name);
   }
   return null;
-}
-
-/** @param {string} root @param {string} abs @returns {string} */
-function relToRoot(root, abs) {
-  const rel = path.relative(root, abs);
-  return rel.startsWith('..') ? abs.split(path.sep).join('/') : rel.split(path.sep).join('/');
 }
 
 exports.refresh = refresh;

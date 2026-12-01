@@ -53,7 +53,7 @@ module.exports = (reg) => {
 
   define(/^a further entry from the live writer reads as a changed source$/, async (w) => {
     await w.liveStore.insert('A later discussion, still in the log.', {
-      metadata: { role: 'user', session_id: 'session-one' },
+      metadata: W.capturedMeta('user', 'session-one'),
       createdAt: 1753009000,
     });
     const answer = gt.queryOrphans({ root: w.dir, journal: w.journalPath, manifest: w.manifestPath });
@@ -190,6 +190,226 @@ module.exports = (reg) => {
       W.writeFeatures(w, 1, 3);
       W.writeManifest(w, { declare: 1, statuses: { [w.scenarios[1].title]: status } });
     });
+
+  // --- several binding status sources (gnt writes one per feature directory)
+
+  /** @param {string} feature @param {string[]} titles */
+  function featureText(feature, titles) {
+    return [`Feature: ${feature}`, ...titles.flatMap((t) => [
+      `  Scenario: ${t}`, `    Given the world behind "${t}"`, '    Then it behaves as declared']), '']
+      .join('\n');
+  }
+
+  /**
+   * A declared manifest beside its feature files: rows relative to itself.
+   * @param {Record<string, any>} w @param {string} dir @param {string} file
+   * @param {string[]} titles @param {Record<string, string>} [statuses]
+   */
+  function manifestBeside(w, dir, file, titles, statuses = {}) {
+    W.writeFile(w, `${dir}/run-manifest.ndjson`, [
+      JSON.stringify({ 'run-manifest': 1 }),
+      ...titles.map((t) => JSON.stringify({ file, title: t, status: statuses[t] ?? 'passed' })),
+      ''].join('\n'));
+  }
+
+  define(/^a project with (\d+) scenarios in its features directory and (\d+) in a design directory beneath it$/,
+    (w, n, m) => {
+      W.project(w);
+      w.uatTitles = Array.from({ length: Number(n) }, (_, i) => `Order ${i + 1} settles cleanly`);
+      w.designTitles = Array.from({ length: Number(m) }, (_, i) => `Ledger entry ${i + 1} balances`);
+      W.writeFile(w, 'features/orders.feature', featureText('Orders', w.uatTitles));
+      W.writeFile(w, 'features/design/ledger.feature', featureText('Ledger', w.designTitles));
+    });
+
+  define(/^each directory holds its own binding status, written beside its feature files$/, (w) => {
+    manifestBeside(w, 'features', 'orders.feature', w.uatTitles);
+    manifestBeside(w, 'features/design', 'ledger.feature', w.designTitles);
+  });
+
+  define(/^a project with (\d+) scenarios whose binding status is at the root$/, (w, n) => {
+    W.writeFeatures(w, 1, Number(n));
+    W.writeManifest(w);
+  });
+
+  define(/^a second binding status source beside the feature files records one of them as "([^"]+)"$/,
+    (w, status) => {
+      w.disputed = w.scenarios[1].title;
+      manifestBeside(w, 'features', path.posix.basename(w.scenarios[1].file), [w.disputed],
+        { [w.disputed]: status });
+    });
+
+  define(/^a refresh runs with no binding status named$/, async (w) => {
+    await W.runRefresh(w, { manifest: undefined, ...(w.featuresAtRoot ? { featuresDir: '.' } : {}) });
+  });
+
+  define(/^a refresh runs naming only the design directory's binding status$/, async (w) => {
+    await W.runRefresh(w, { manifest: ['features/design/run-manifest.ndjson'] });
+  });
+
+  define(/^a refresh runs naming that source and one that does not exist$/, async (w) => {
+    await W.runRefresh(w, { manifest: ['run-manifest.ndjson', 'elsewhere/run-manifest.ndjson'] });
+  });
+
+  /** @param {Record<string, any>} w @returns {unknown} the manifests the picture records as read */
+  function readManifests(w) {
+    return /** @type {{manifest: unknown}} */ (W.dump(w).meta.sources).manifest;
+  }
+
+  /** @param {Record<string, any>} w @returns {Map<string, unknown>} title → binding status */
+  function statuses(w) {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    return new Map(W.dump(w).nodes.filter((n) => n.kind === 'scenario').map((n) => {
+      const d = /** @type {{title: string, bindingStatus: unknown}} */ (n.data);
+      return [d.title, d.bindingStatus];
+    }));
+  }
+
+  define(/^a query reads the binding status sources as unchanged$/, (w) => {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    assert.strictEqual(gt.queryOrphans({ root: w.dir }).sourcesChanged, false);
+  });
+
+  define(/^after the features directory's own binding status is rewritten, a query reads the sources as changed$/,
+    (w) => {
+      // By path order the design directory's manifest comes first, so this
+      // one is the second: watching only the first would miss the change.
+      manifestBeside(w, 'features', 'orders.feature', w.uatTitles,
+        { [w.uatTitles[0]]: 'failed' });
+      assert.strictEqual(gt.queryOrphans({ root: w.dir }).sourcesChanged, true);
+    });
+
+  define(/^no scenario is flagged as never run$/, (w) => {
+    const never = [...statuses(w)].filter(([, s]) => s === 'never-run').map(([t]) => t);
+    assert.deepStrictEqual(never, []);
+    assert.strictEqual(w.result.unmatchedManifestRows, 0);
+  });
+
+  define(/^the refresh names both binding status files as read$/, (w) => {
+    assert.deepStrictEqual(readManifests(w),
+      ['features/design/run-manifest.ndjson', 'features/run-manifest.ndjson']);
+    const gtReport = gt.emitReport({ root: w.dir });
+    assert.ok(gtReport.includes('- run manifests (2):')
+      && gtReport.includes('  - features/design/run-manifest.ndjson')
+      && gtReport.includes('  - features/run-manifest.ndjson'),
+      'the report does not list both manifests');
+  });
+
+  define(/^the refresh fails naming the scenario, both sources, and both statuses$/, (w) => {
+    assert.ok(w.error instanceof gt.GtRefreshFailure, `expected a refresh failure, got ${w.error}`);
+    // The whole clause, so one file named twice cannot pass for two.
+    for (const part of [`"${w.disputed}"`,
+      ': features/run-manifest.ndjson says failed, run-manifest.ndjson says passed']) {
+      assert.ok(w.error.message.includes(part),
+        `failure "${w.error.message}" does not say: ${part}`);
+    }
+  });
+
+  define(/^that source records one of them twice, as "([^"]+)" and then as "([^"]+)"$/,
+    (w, first, second) => {
+      w.repeated = w.scenarios[1];
+      const rows = w.scenarios.map((/** @type {{file: string, title: string}} */ s) =>
+        JSON.stringify({ file: s.file, title: s.title, status: s === w.repeated ? first : 'passed' }));
+      rows.push(JSON.stringify({ file: w.repeated.file, title: w.repeated.title, status: second }));
+      W.writeFile(w, 'run-manifest.ndjson', `${rows.join('\n')}\n`);
+    });
+
+  define(/^the picture shows that scenario with the status "([^"]+)" and the other (\d+) as "([^"]+)"$/,
+    (w, status, n, rest) => {
+      const s = statuses(w);
+      assert.strictEqual(s.size, Number(n) + 1);
+      for (const [title, got] of s) {
+        assert.strictEqual(got, title === w.repeated.title ? status : rest, `${title}: wrong status`);
+      }
+    });
+
+  define(/^a project whose features directory is its root, with (\d+) scenarios and their binding status$/,
+    (w, n) => {
+      W.project(w);
+      fs.rmSync(path.join(w.dir, 'features'), { recursive: true, force: true });
+      w.rootTitles = Array.from({ length: Number(n) }, (_, i) => `Order ${i + 1} settles cleanly`);
+      W.writeFile(w, 'orders.feature', featureText('Orders', w.rootTitles));
+      W.writeFile(w, 'run-manifest.ndjson', `${w.rootTitles.map((/** @type {string} */ t) =>
+        JSON.stringify({ file: 'orders.feature', title: t, status: 'passed' })).join('\n')}\n`);
+      w.featuresAtRoot = true;
+    });
+
+  define(/^files named like a binding status source inside its installed packages, its repository data, and its picture directory$/,
+    (w) => {
+      // One that would add a row, one that would dispute a row, one that is
+      // not a manifest at all: read, each would show.
+      W.writeFile(w, 'node_modules/some-package/run-manifest.ndjson',
+        `${JSON.stringify({ file: 'orders.feature', title: w.rootTitles[0], status: 'failed' })}\n`);
+      W.writeFile(w, '.git/run-manifest.ndjson', 'not a manifest\n');
+      W.writeFile(w, '.gherkin-trace/run-manifest.ndjson', 'not a manifest\n');
+    });
+
+  define(/^the refresh names one binding status file as read$/, (w) => {
+    assert.strictEqual(readManifests(w), 'run-manifest.ndjson');
+  });
+
+  define(/^a refresh runs from the command line naming both binding status files and one that does not exist$/,
+    (w) => {
+      const { spawnSync } = require('node:child_process');
+      const r = spawnSync(process.execPath, [path.join(__dirname, '..', '..', 'bin', 'gt.js'), 'refresh',
+        '--manifest', 'features/run-manifest.ndjson',
+        '--manifest', 'features/design/run-manifest.ndjson',
+        '--manifest', 'elsewhere/run-manifest.ndjson'], { cwd: w.dir, encoding: 'utf8' });
+      w.cli = { status: r.status, stdout: r.stdout, stderr: r.stderr };
+    });
+
+  define(/^the command line reports both files as read and the third as not there$/, (w) => {
+    assert.strictEqual(w.cli.status, 0, w.cli.stderr);
+    const summary = JSON.parse(w.cli.stdout);
+    assert.deepStrictEqual(summary.sources.manifest,
+      ['features/design/run-manifest.ndjson', 'features/run-manifest.ndjson']);
+    assert.strictEqual(summary.unmatchedManifestRows, 0);
+    assert.ok(summary.notes.some((/** @type {string} */ n) =>
+      n.includes('named and is not there') && n.includes('elsewhere/run-manifest.ndjson')),
+      `no note names the missing file: ${JSON.stringify(summary.notes)}`);
+  });
+
+  define(/^a project with (\d+) scenarios whose two binding status sources are named, one of them outside the project$/,
+    (w, n) => {
+      W.writeFeatures(w, 1, Number(n));
+      const [first, ...rest] = w.scenarios;
+      const row = (/** @type {{file: string, title: string}} */ s) =>
+        JSON.stringify({ file: s.file, title: s.title, status: 'passed' });
+      // Bare rows join as root-relative wherever the file sits.
+      w.outside = path.join(w.dir, '..', `${path.basename(w.dir)}-outside.ndjson`);
+      fs.writeFileSync(w.outside, `${row(first)}\n`);
+      w.defer(() => fs.rmSync(w.outside, { force: true }));
+      W.writeFile(w, 'inside.ndjson', `${rest.map(row).join('\n')}\n`);
+      w.named = [w.outside, 'inside.ndjson'];
+    });
+
+  define(/^a refresh runs naming both$/, async (w) => {
+    await W.runRefresh(w, { manifest: w.named });
+  });
+
+  define(/^a query naming both reads the sources as unchanged$/, (w) => {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    assert.strictEqual(w.result.unmatchedManifestRows, 0);
+    assert.strictEqual(gt.queryOrphans({ root: w.dir, manifest: w.named }).sourcesChanged, false);
+  });
+
+  define(/^the (\d+) design scenarios are linked to their binding status$/, (w, m) => {
+    const s = statuses(w);
+    assert.strictEqual(w.designTitles.length, Number(m));
+    for (const t of w.designTitles) assert.strictEqual(s.get(t), 'passed', `${t} is not linked`);
+    assert.strictEqual(readManifests(w), 'features/design/run-manifest.ndjson');
+  });
+
+  define(/^the other (\d+) scenarios are flagged as never run$/, (w, n) => {
+    const s = statuses(w);
+    assert.strictEqual(w.uatTitles.length, Number(n));
+    for (const t of w.uatTitles) assert.strictEqual(s.get(t), 'never-run', `${t} was read`);
+  });
+
+  define(/^the refresh notes the named source that is not there$/, (w) => {
+    assert.ok(w.result.notes.some((/** @type {string} */ n) =>
+      n.includes('named and is not there') && n.includes('elsewhere/run-manifest.ndjson')),
+      `no note names the missing source: ${JSON.stringify(w.result.notes)}`);
+  });
 
   define(/^a project with (\d+) scenarios whose binding status opens with its format declaration$/,
     (w, count) => {
@@ -399,6 +619,41 @@ module.exports = (reg) => {
       `notes do not teach the install: ${JSON.stringify(w.result.notes)}`);
     assert.match(gt.emitReport({ root: w.dir }), /not installed[^\n]*npm install --save-dev treecontext-mcp/);
   });
+
+  define(/^a journal store written by a newer treecontext than the one installed beside gherkin-trace$/,
+    async (w) => {
+      // A real store, then its schema version raised past anything the
+      // installed treecontext reads: what a store written by a later
+      // release looks like to this one. (SQLite keeps user_version in the
+      // file header; treecontext keeps its schema version there.)
+      await W.writeJournal(w);
+      const { DatabaseSync } = require('node:sqlite');
+      const db = new DatabaseSync(w.journalPath);
+      db.exec('PRAGMA user_version = 99999');
+      db.close();
+    });
+
+  define(/^the report names the journal as absent and says which treecontext install to upgrade$/,
+    (w) => {
+      assert.ok(w.result, `refresh failed: ${w.error}`);
+      assert.ok(w.result.absent.includes('journal'));
+      assert.strictEqual(w.result.sources.journal, null);
+      for (const family of ['heat', 'provenance', 'review status']) {
+        assert.ok(w.result.dark.includes(family), `${family} is not named dark`);
+      }
+      // The package does not export its manifest: read it where it sits.
+      const installed = /** @type {{version: string}} */ (JSON.parse(fs.readFileSync(
+        path.join(__dirname, '..', '..', 'node_modules', 'treecontext', 'package.json'), 'utf8'))).version;
+      const note = w.result.notes.find((/** @type {string} */ n) => n.includes('newer treecontext'));
+      assert.ok(note, `no note explains the journal: ${JSON.stringify(w.result.notes)}`);
+      // Which copy was used: its name, its version, and where it sits.
+      assert.ok(note.includes(`treecontext-mcp ${installed}`), `the note does not name the version: ${note}`);
+      assert.ok(note.includes(`${path.sep}node_modules${path.sep}treecontext`),
+        `the note does not say where it is installed: ${note}`);
+      assert.ok(note.includes('npm install --save-dev treecontext-mcp@latest'),
+        `the note does not say what to run: ${note}`);
+      assert.match(gt.emitReport({ root: w.dir }), /newer treecontext[^\n]*upgrade that install/);
+    });
 
   define(/^the treecontext installed beside gherkin-trace predates its node:sqlite door$/, (w) => {
     // The suite installs one current treecontext: stage a beta.1-shaped one

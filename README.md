@@ -7,13 +7,14 @@ where spec lacks traceable intent, and a human can see where their scarce
 review attention is actually needed.
 
 **Status: contract complete.** The reviewed contract is 12 UAT-tier feature
-files — 160 authored scenarios, 172 after outline expansion (4 outlines) —
+files — 174 authored scenarios, 190 after outline expansion (5 outlines) —
 produced by [/scope](https://github.com/bingh0/gherkin-node-test) structured
 scoping interviews: the founding eight files human-ratified file by file, the
 later families ratified as conversation rulings with the journal as the
 record (the human reads no gt feature files — the tool's own working method).
 One design-tier file sits outside the reviewed contract
-(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 225/225. `run-manifest.ndjson` at the repo root is the committed
+(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 243/243. `run-manifest.ndjson` at the repo root and
+`features/design/run-manifest.ndjson` beside the design tier are the committed
 account of the last run — the same artifact gt joins against in host
 projects, dogfooded from this repo's first commit.
 
@@ -89,6 +90,28 @@ hint in its notes, and the journal's signal families stay dark. An
 installed treecontext older than beta.3 is treated the same way: the
 refresh names the journal absent with the upgrade hint.
 
+**The treecontext beside gt must be at least as new as the one that wrote
+the store.** gt bundles no treecontext; it reads the journal through
+whichever copy is installed beside it. A store written by a newer
+treecontext (the one running your sessions) cannot be opened by an older
+copy in the project. That too is an absent source, not a failure: the
+refresh builds from the other sources and its note names the copy it read
+with — name, version, and where it is installed — and what to run to
+upgrade that copy, in a project or globally. gt is developed and tested
+against treecontext-mcp 0.1.0-beta.5.
+
+**Who is speaking.** Ruling evidence, fence pressure and rename
+confirmations are read only from what the developer typed. A client puts
+other things in the user's turn, and gt does not take them for the
+developer: a task notification, a subagent's hand-back, a message from
+another session, and any turn treecontext itself marks as the client's
+envelope. A paste is the developer's own act and counts. Since
+treecontext-mcp 0.1.0-beta.5 a journal row's role is the capture's only on
+a row treecontext's hooks captured, so a note written into the journal that
+says it is the user's reads back as a note and is no ruling either; with an
+older treecontext such a note still reads as the user's. All of it still
+counts as discussion for heat.
+
 Two commands are installed, `gt` and `gherkin-trace`, both the same
 program. If another tool already owns `gt` on your PATH (the Graphite CLI
 does), use `gherkin-trace` or `npx gherkin-trace`.
@@ -152,7 +175,9 @@ Options:
 
 - `--root <dir>` — project root (default: cwd)
 - `--features <dir>` — features directory (default: `<root>/features`)
-- `--manifest <path>` — run manifest (default: `<root>/run-manifest.ndjson`)
+- `--manifest <path>` — run manifest; may be given more than once (default:
+  `<root>/run-manifest.ndjson` and every file of that name under the features
+  directory)
 - `--journal <path>` — treecontext journal store (default: none)
 - `--journal-namespace <ns>` — journal namespace (default: `project`)
 - `--fence <path>` — out-of-scope file (default: probe
@@ -181,7 +206,7 @@ normal BDD flow, a journal write to treecontext, and reviewed status is mined
 from ruling evidence, never set by hand. Nothing is touched.
 
 A refresh projects three read-only sources — `features/**.feature` (parsed by
-gnt, the dialect authority), the gnt run manifest, and a treecontext journal
+gnt, the dialect authority), the gnt run manifests, and a treecontext journal
 store — into `.gherkin-trace/picture.db`. Every picture is one refresh's
 truth, rebuilt from scratch; identical sources rebuild identical bytes, and
 the refresh time lives outside the picture so committed reports diff to
@@ -222,6 +247,25 @@ dark. "Cannot tell" is always said, never converted to "all clear".
 ## File contracts
 
 ### The run manifest
+
+**gt reads every manifest a project has.** gnt writes one manifest per
+feature directory, so a project with a design tier has at least two. Unless
+told otherwise, a refresh reads `run-manifest.ndjson` at the root and every
+file of that name under the features directory, and the report lists the
+ones it read. `--manifest`, given once or several times, names them instead
+and nothing is looked for; a named file that is not there is noted, never
+dropped in silence. A scenario two manifests disagree about fails the
+refresh loudly, naming the scenario, both files and both statuses: neither
+account can be preferred without guessing. (A row repeated inside one
+manifest is that file's own business: the later row stands, as before.) A
+scenario's recorded runs, for the dilution signals, come from the history
+of whichever manifest holds its rows. Manifests are never looked for inside
+`node_modules` or a directory whose name begins with a dot.
+
+A project whose one manifest is at the root builds the picture it built
+before, byte for byte. A project whose manifests sit only under the
+features directory had no binding status by default until now, and gains
+it.
 
 NDJSON, one row per scenario. gnt/gct >= 0.9.0 write a first line
 `{"run-manifest":1}` — the declared format; 0.8.0 files carry bare rows only,

@@ -14,6 +14,24 @@ Feature: Review provenance
     When a refresh runs
     Then "Refund a cancelled order" is not marked reviewed
 
+  Scenario Outline: Words the developer did not type are never ruling evidence: <whose words>
+    Given ruling words for the scenario "Refund a cancelled order" that reached the journal as <whose words>
+    When a refresh runs
+    Then "Refund a cancelled order" is not marked reviewed
+
+    Examples:
+      | whose words                                         |
+      | a subagent's hand-back in the user turn             |
+      | a message from another session in the user turn     |
+      | a turn the journal marks as the client's envelope   |
+      | an assistant's turn                                 |
+      | a note that only claims to be the developer's       |
+
+  Scenario: Words the developer pasted are the developer's
+    Given ruling words for the scenario "Refund a cancelled order" that reached the journal as a paste in the developer's own turn
+    When a refresh runs
+    Then "Refund a cancelled order" is marked reviewed
+
   Scenario: The invariant check reports a complete reviewed set
     Given a picture with 8 reviewed scenarios
     And every design scenario traces to a reviewed scenario

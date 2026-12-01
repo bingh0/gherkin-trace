@@ -33,13 +33,16 @@
 {"file":"features/building-the-picture.feature","title":"A binding status row with an unknown status fails the refresh loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A binding status source declaring an unknown format fails the refresh loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A binding status source that declares its format is read","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A change to any binding status source makes the picture's answers stale","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A crashed refresh leaves the picture marked broken","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A declared binding status source is joined from its own location","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A huge corpus refreshes without size policing","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A journal named with a treecontext too old to read it degrades the picture loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A journal named without treecontext installed degrades the picture loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A journal store an older treecontext wrote is read and left as it was","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A journal written by a newer treecontext than the one installed degrades the picture loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A missing journal degrades the picture loudly","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A named binding status source that is not there is reported, never dropped in silence","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A picture from another generation is never answered from","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A picture write that fails partway leaves the prior picture untouched","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A query before the first refresh is refused with directions","status":"passed"}
@@ -49,17 +52,25 @@
 {"file":"features/building-the-picture.feature","title":"A request to edit a feature file to fix an orphan is refused naming its owner [1]","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A request to mark a scenario as reviewed is refused naming its owner [3]","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A request to write a note into the journal is refused naming its owner [2]","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"A row repeated inside one binding status source is not a disagreement","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A scenario its host could not run keeps that status in the picture","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A scenario the runner never saw is flagged, never blank","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"A second refresh during a running refresh is refused","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"An empty corpus is a true stated state","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"An unparseable feature file becomes a named exception","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Binding status files inside installed packages and hidden directories are never read","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Binding status kept in one manifest per feature directory is read whole","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Binding status sources named explicitly replace the ones found","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Binding status sources outside the project read as unchanged when nothing changed","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Deleting the picture and refreshing rebuilds it identically","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Journal entries not yet checkpointed into the store are read","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Missing binding status degrades the picture loudly","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Missing feature files refuse a refresh","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Several binding status sources are named from the command line","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"Sources are read and never modified","status":"passed"}
 {"file":"features/building-the-picture.feature","title":"The picture is one file with no write-ahead log","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Two binding status sources that agree about a scenario are both read","status":"passed"}
+{"file":"features/building-the-picture.feature","title":"Two binding status sources that disagree about a scenario fail the refresh loudly","status":"passed"}
 {"file":"features/collapsing-corpus-conditions.feature","title":"A corpus with a design tier keeps per-scenario refinement ranking","status":"passed"}
 {"file":"features/collapsing-corpus-conditions.feature","title":"A corpus with no design tier is one fact, not a flood","status":"passed"}
 {"file":"features/collapsing-corpus-conditions.feature","title":"A fourth saturated title crosses into collapse","status":"passed"}
@@ -96,6 +107,7 @@
 {"file":"features/dilution.feature","title":"A sanction violation ranks with breaches","status":"passed"}
 {"file":"features/dilution.feature","title":"A sanctioned deletion is spent at the thread end","status":"passed"}
 {"file":"features/dilution.feature","title":"A sanctioned in-direction edit consumes its entry as a confirmation","status":"passed"}
+{"file":"features/dilution.feature","title":"A scenario's recorded runs are read from whichever manifest holds its rows","status":"passed"}
 {"file":"features/dilution.feature","title":"A span crossing truncated history is never guessed","status":"passed"}
 {"file":"features/dilution.feature","title":"A spent sanction covers nothing further","status":"passed"}
 {"file":"features/dilution.feature","title":"A timeline asked for an unknown title is a refusal","status":"passed"}
@@ -137,6 +149,12 @@
 {"file":"features/review-provenance.feature","title":"The invariant check reports a complete reviewed set","status":"passed"}
 {"file":"features/review-provenance.feature","title":"The latest of conflicting rulings decides reviewed status","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Unestablishable order falls to reviewed-then-changed","status":"passed"}
+{"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a message from another session in the user turn [2]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a note that only claims to be the developer's [5]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a subagent's hand-back in the user turn [1]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a turn the journal marks as the client's envelope [3]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: an assistant's turn [4]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"Words the developer pasted are the developer's","status":"passed"}
 {"file":"features/routing-attention.feature","title":"A never-run scenario outranks an orphan","status":"passed"}
 {"file":"features/routing-attention.feature","title":"A signal pile-up appears once at its top tier with all evidence","status":"passed"}
 {"file":"features/routing-attention.feature","title":"An empty list means empty","status":"passed"}

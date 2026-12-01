@@ -4,6 +4,71 @@
 guarantee in either direction between beta releases. 0.0.x was the
 private beta line.
 
+## 0.3.1 (public beta)
+
+- **Every run manifest a project has is read.** gnt writes one manifest per
+  feature directory; gt read only one, so in a project with a design tier
+  every scenario whose rows were in another manifest was reported as never
+  run, and had no recorded runs for the dilution signals. Unless told
+  otherwise, a refresh now reads `run-manifest.ndjson` at the root and
+  every file of that name under the features directory, never inside
+  `node_modules` or a directory whose name begins with a dot.
+  - `--manifest` may be given more than once, and the library's `manifest`
+    option takes a list. Named manifests replace the ones found. A named
+    file that is not there is noted in the refresh's notes (it used to be
+    passed over in silence).
+  - A scenario two manifests disagree about fails the refresh loudly,
+    naming the scenario, both files and both statuses. Two that agree are
+    both read. A row repeated inside one manifest reads as it did: the
+    later row stands.
+  - The report lists the manifests read. With several, the picture records
+    `sources.manifest` as a list of paths and their hashes per path.
+  - A change to any manifest marks a query's answer as built from changed
+    sources.
+  - **What changes for whom.** A project whose one manifest is at the root
+    builds the picture it built before, byte for byte. A project whose
+    manifests sit only under the features directory had no binding status
+    by default and now has it. A project with a design-tier manifest gains
+    those rows.
+  - gt's own design tier now writes `features/design/run-manifest.ndjson`;
+    its 8 design scenarios were unaccounted for until this release.
+- **Words the developer did not type are not the developer's.** gt already
+  refused a task notification as ruling evidence. A client puts other
+  things in the user's turn too, and gt took them for the developer: a
+  subagent's hand-back and a message from another session each read as a
+  human ruling, so a scenario could be marked reviewed on a subagent's
+  words (found on gt's own journal: two scenarios were). They are now
+  refused the same way, for review rulings, fence pressure and rename
+  confirmations, together with any turn treecontext marks as the client's
+  envelope. A paste still counts as the developer's. Reviewed status in an
+  existing project can therefore drop for scenarios whose only ruling was
+  one of these.
+- **A journal store written by a newer treecontext than the one installed
+  is an absent source, with a teaching that names the install.** gt reads
+  the journal through whichever treecontext sits beside it. When that copy
+  is older than the one that wrote the store, treecontext refuses to open
+  it, and gt used to fail the whole refresh with treecontext's own message
+  ("Upgrade treecontext"), which did not say which copy. Now the refresh
+  builds from the other sources, names the journal absent, and its note
+  names the copy it read with — name, version, install path — and the
+  command to upgrade it, in a project or globally. Heat, provenance and
+  review status go dark, as for a treecontext that is missing or too old
+  (the 2026-10-08 ruling, extended). Any other journal error still fails
+  the refresh.
+- **Developed and tested against treecontext-mcp 0.1.0-beta.5** (the
+  devDependency and CI move from beta.3.1). The peer floor stays
+  `>= 0.1.0-beta.3`.
+  - beta.5 reads a row's role as the capture's only on a row its hooks
+    captured; a note that claims to be the user's reads back as a note, so
+    under beta.5 it is no ruling evidence. With an older treecontext it
+    still reads as the user's. gt's test fixtures now write the rows a
+    hook would, and one scenario holds the beta.5 reading, so the suite as
+    a whole passes only from beta.5.
+- Not covered by a scenario, stated: a deletion confirmation retiring at a
+  run recorded in a second manifest; a manifest named twice under two
+  spellings; a real global install's upgrade note (checked on a simulated
+  layout only).
+
 ## 0.3.0 (public beta)
 
 - **The run manifest's sixth status, `unmet`, is read.** gnt and gct 0.13.0

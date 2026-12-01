@@ -97,10 +97,37 @@ function writeManifest(w, opts = {}) {
 }
 
 /**
+ * The metadata of a row as treecontext's hooks capture it. Since
+ * treecontext-mcp 0.1.0-beta.5 a row's role is the capture's only on a row
+ * the hooks captured (`source: auto-capture`); on any other row the role
+ * its writer names is a claim, read back as `note`. A fixture that speaks
+ * for the developer therefore writes the row a hook would, not a note
+ * that says it is the developer's.
+ * @param {string} role @param {string} sessionId
+ */
+function capturedMeta(role, sessionId) {
+  return { source: 'auto-capture', role, session_id: sessionId };
+}
+
+/**
+ * One fixture entry's metadata. By default the row a hook captures; an
+ * entry may carry the journal's own `kind` mark, or say it was NOT
+ * captured (`captured: false`) — a note written into the journal that
+ * only claims a role.
+ * @param {{role?: string, sessionId?: string, kind?: string, captured?: boolean}} e
+ */
+function rowMeta(e) {
+  const meta = e.captured === false
+    ? { role: e.role ?? 'user', session_id: e.sessionId ?? 'session-one' }
+    : capturedMeta(e.role ?? 'user', e.sessionId ?? 'session-one');
+  return e.kind === undefined ? meta : { ...meta, kind: e.kind };
+}
+
+/**
  * Create a real treecontext store holding one dated discussion entry per
  * scenario (each mentions the full title), plus any extra entries.
  * @param {Record<string, any>} w
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number}>} [extra]
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, captured?: boolean}>} [extra]
  */
 async function writeJournal(w, extra = []) {
   project(w);
@@ -132,7 +159,7 @@ async function writeJournalUnderLiveWriter(w) {
   w.liveStore = store;
   for (const [i, s] of w.scenarios.entries()) {
     await store.insert(`We discussed "${s.title}" and settled its steps.`, {
-      metadata: { role: 'user', session_id: 'session-one' },
+      metadata: capturedMeta('user', 'session-one'),
       createdAt: 1753000000 + i * 60,
     });
   }
@@ -140,7 +167,7 @@ async function writeJournalUnderLiveWriter(w) {
 
 /**
  * @param {Record<string, any>} w
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number}>} entries
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, captured?: boolean}>} entries
  */
 async function createJournalStore(w, entries) {
   project(w);
@@ -153,10 +180,7 @@ async function createJournalStore(w, entries) {
   const store = await FlatStore.open({ database, namespace: 'project' });
   for (const e of entries) {
     await store.insert(e.content, {
-      metadata: {
-        role: e.role ?? 'user',
-        session_id: e.sessionId ?? 'session-one',
-      },
+      metadata: rowMeta(e),
       createdAt: e.createdAt ?? 1753000000,
     });
   }
@@ -166,7 +190,7 @@ async function createJournalStore(w, entries) {
 /**
  * Append entries to the sandbox's existing journal store.
  * @param {Record<string, any>} w
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number}>} entries
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, captured?: boolean}>} entries
  */
 async function addJournalEntries(w, entries) {
   const { openNodeSqlite } = await import('treecontext/persistence/node');
@@ -175,10 +199,7 @@ async function addJournalEntries(w, entries) {
   const store = await FlatStore.open({ database, namespace: 'project' });
   for (const e of entries) {
     await store.insert(e.content, {
-      metadata: {
-        role: e.role ?? 'user',
-        session_id: e.sessionId ?? 'session-one',
-      },
+      metadata: rowMeta(e),
       createdAt: e.createdAt ?? 1753000000,
     });
   }
@@ -311,6 +332,7 @@ module.exports = {
   project,
   writeFeatures,
   writeManifest,
+  capturedMeta,
   writeJournal,
   writeJournalUnderLiveWriter,
   createJournalStore,

@@ -281,6 +281,38 @@ module.exports = (reg) => {
       node.data.dilutionTimeline ?? []).filter((e) => e.event === 'verdict');
   }
 
+  // --- one manifest per feature directory -----------------------------------
+
+  /** @param {Record<string, any>} w @param {string} status @param {string} date */
+  function recordBeside(w, status, date) {
+    W.writeFile(w, 'features/run-manifest.ndjson', [
+      JSON.stringify({ 'run-manifest': 1 }),
+      JSON.stringify({ file: path.posix.basename(w.featureFile), title: w.title, status }),
+      ''].join('\n'));
+    commit(w, `run ${date}`, `${date}T12:00:00Z`);
+  }
+
+  define(/^the reviewed scenario "([^"]+)" whose runs are recorded in a manifest beside its feature file, and not in the one at the root$/,
+    async (w, title) => {
+      await baseWorld(w, title);
+      // The root manifest exists and speaks for another directory's scenario
+      // only: read alone, it would leave this one with no recorded run.
+      W.writeFile(w, 'run-manifest.ndjson', `${JSON.stringify({
+        file: 'elsewhere/other.feature', title: 'Another directory\'s scenario', status: 'passed',
+      })}\n`);
+      commit(w, 'root manifest', '2026-07-21T12:00:00Z');
+    });
+
+  define(/^that manifest shows it (failing|passing) at the run dated "([^"]+)"$/,
+    (w, verdict, date) => {
+      recordBeside(w, verdict === 'failing' ? 'failed' : 'passed', date);
+    });
+
+  define(/^a refresh runs with no binding status named$/, async (w) => {
+    await W.runRefresh(w, { manifest: undefined });
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+  });
+
   define(/^the reviewed scenario "([^"]+)" passing at every recorded run$/,
     async (w, title) => {
       await baseWorld(w, title, { thens: 4 });

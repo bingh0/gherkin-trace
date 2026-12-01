@@ -110,14 +110,19 @@ function emitReport(opts = {}) {
   out.push('');
 
   // --- inputs ---------------------------------------------------------------
-  const sources = /** @type {{featureFiles: string[], manifest: string | null,
+  const sources = /** @type {{featureFiles: string[], manifest: string | string[] | null,
     journal: string | null, fence: string | null}} */ (d.meta.sources);
   out.push('## Inputs', '');
   out.push(`Refresh time: ${d.refresh.refreshedAt}`);
   out.push(`Sources read:`);
   out.push(`- feature files (${sources.featureFiles.length}):`);
   for (const f of sources.featureFiles) out.push(`  - ${f}`);
-  out.push(`- run manifest: ${sources.manifest ?? 'absent'}`);
+  if (Array.isArray(sources.manifest)) {
+    out.push(`- run manifests (${sources.manifest.length}):`);
+    for (const m of sources.manifest) out.push(`  - ${m}`);
+  } else {
+    out.push(`- run manifest: ${sources.manifest ?? 'absent'}`);
+  }
   out.push(`- journal: ${sources.journal ?? 'absent'}`);
   out.push(`- out-of-scope list: ${sources.fence ?? 'absent'}`);
   const dark = /** @type {string[]} */ (d.meta.dark ?? []);

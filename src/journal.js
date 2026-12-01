@@ -15,6 +15,15 @@ const TREECONTEXT_MISSING = 'GT_TREECONTEXT_MISSING';
  */
 const TREECONTEXT_TOO_OLD = 'GT_TREECONTEXT_TOO_OLD';
 
+/**
+ * The error code openJournal throws when the store was written by a newer
+ * treecontext than the one loaded: treecontext refuses to open it (its own
+ * code is SCHEMA_VERSION). The treecontext beside gherkin-trace is then
+ * too old for THIS store, whatever floor it clears — an absent source like
+ * the two above, with a teaching that names the install to upgrade.
+ */
+const JOURNAL_TOO_NEW = 'GT_JOURNAL_TOO_NEW';
+
 /** The release whose library door gt reads through. */
 const TREECONTEXT_FLOOR = '0.1.0-beta.3';
 
@@ -60,7 +69,7 @@ function setTreecontextImporter(importer) {
  * 2026-10-08). When one resolves but its persistence door predates
  * openNodeSqlite, throw TREECONTEXT_TOO_OLD with the upgrade teaching —
  * the same absent-source treatment. Any other error still throws as itself.
- * @returns {Promise<{ openNodeSqlite: (path: string) => import('treecontext').Database, FlatStore: typeof import('treecontext').FlatStore }>}
+ * @returns {Promise<{ openNodeSqlite: (path: string) => import('treecontext').Database, FlatStore: typeof import('treecontext').FlatStore, loaded: string }>}
  */
 async function loadTreecontext() {
   let lastError;
@@ -76,7 +85,7 @@ async function loadTreecontext() {
         tooOld.code = TREECONTEXT_TOO_OLD;
         throw tooOld;
       }
-      return { openNodeSqlite: door.openNodeSqlite, FlatStore };
+      return { openNodeSqlite: door.openNodeSqlite, FlatStore, loaded: whichInstall(name) };
     } catch (e) {
       const code = /** @type {NodeJS.ErrnoException} */ (e).code;
       if (code !== 'ERR_MODULE_NOT_FOUND' && code !== 'MODULE_NOT_FOUND' && code !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') throw e;
@@ -89,6 +98,27 @@ async function loadTreecontext() {
     { cause: lastError }));
   missing.code = TREECONTEXT_MISSING;
   throw missing;
+}
+
+/**
+ * Name the treecontext that was loaded: the name it resolved under, its
+ * version and where it is installed. gherkin-trace bundles no treecontext —
+ * it reads through whichever copy sits beside it — so "upgrade
+ * treecontext" is only an instruction when it says which one.
+ * @param {string} name @returns {string}
+ */
+function whichInstall(name) {
+  for (const dir of /** @type {NodeJS.Module} */ (/** @type {unknown} */ (module)).paths) {
+    const manifest = path.join(dir, name, 'package.json');
+    try {
+      const pkg = /** @type {{name?: string, version?: string}} */ (
+        JSON.parse(fs.readFileSync(manifest, 'utf8')));
+      return `${pkg.name ?? name} ${pkg.version ?? 'of unknown version'}, installed at ${path.dirname(manifest)}`;
+    } catch {
+      // not in this directory
+    }
+  }
+  return `${name}, at a location that could not be named`;
 }
 
 /**
@@ -192,7 +222,7 @@ async function openJournal(dbPath, namespace) {
     // TREECONTEXT_MISSING, and one too old to carry the door throws
     // TREECONTEXT_TOO_OLD — both of which the refresh names as an absent
     // journal. Resolved before anything is opened, so nothing leaks.
-    const { openNodeSqlite, FlatStore } = await loadTreecontext();
+    const { openNodeSqlite, FlatStore, loaded } = await loadTreecontext();
     // The door opens the snapshot read-write and applies treecontext's own
     // pragmas and file mode to it — fine, the hash above already attests to
     // the bytes, and the copy is thrown away after the query.
@@ -224,6 +254,16 @@ async function openJournal(dbPath, namespace) {
       };
     } catch (e) {
       database.close();
+      if (/** @type {{code?: string}} */ (e).code === 'SCHEMA_VERSION') {
+        const tooNew = /** @type {Error & {code?: string}} */ (new Error(
+          'the journal store was written by a newer treecontext than the one gherkin-trace read it '
+          + `with (${loaded}) — journal mining is dark; upgrade that install where it is: `
+          + 'in a project, npm install --save-dev treecontext-mcp@latest; '
+          + 'installed globally, npm install -g treecontext-mcp@latest '
+          + `(treecontext said: ${e instanceof Error ? e.message : String(e)})`, { cause: e }));
+        tooNew.code = JOURNAL_TOO_NEW;
+        throw tooNew;
+      }
       throw e;
     }
   } catch (e) {
@@ -234,5 +274,5 @@ async function openJournal(dbPath, namespace) {
 
 module.exports = {
   openJournal, setTreecontextNames, setTreecontextImporter,
-  TREECONTEXT_MISSING, TREECONTEXT_TOO_OLD, TREECONTEXT_FLOOR,
+  TREECONTEXT_MISSING, TREECONTEXT_TOO_OLD, JOURNAL_TOO_NEW, TREECONTEXT_FLOOR,
 };

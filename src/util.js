@@ -79,15 +79,51 @@ function formatTime(d) {
 
 
 /**
- * Harness-notification markup captured in the user turn is not
- * human-authored evidence (ruled 2026-08-21): it stays in the picture as
- * journal mass — heat and density still count it — but it never speaks
- * as the owner: not for fence pressure, not as a review ruling, not as a
- * healing ruling.
- * @param {{ role: string | null, content: string }} e @returns {boolean}
+ * What a client puts in the user turn that the developer did not type:
+ * a task notification, a subagent's hand-back, a message from another
+ * session. Each arrives as a whole turn that opens with its envelope.
+ * Taken from the rows of real stores, not guessed: a paste
+ * (`<pasted_content …>`) is the developer's own act and is not here.
+ */
+const CLIENT_ENVELOPES = ['<task-notification>', '<agent-message ', '<cross-session-message '];
+
+/**
+ * The kinds treecontext itself gives a captured `user` row that is no
+ * developer's words (treecontext-mcp >= 0.1.0-beta.5): the client's
+ * envelope, and the two rows a spawner composes in a worker's lane.
+ */
+const NOT_DEVELOPER_KINDS = ['client-envelope', 'first-moment', 'send-back'];
+
+/**
+ * Text captured in the user turn that the developer did not type is not
+ * human-authored evidence (ruled 2026-08-21 for harness notifications;
+ * the same rule for every envelope a client wraps around another agent's
+ * words): it stays in the picture as journal mass — heat and density
+ * still count it — but it never speaks as the owner: not for fence
+ * pressure, not as a review ruling, not as a healing ruling. Told two
+ * ways, either enough: the journal's own mark on the row, and the
+ * envelope the text opens with.
+ * @param {{ role: string | null, content: string, kind?: string | null }} e @returns {boolean}
  */
 function humanAuthored(e) {
-  return e.role === 'user' && !e.content.trimStart().startsWith('<task-notification>');
+  if (e.role !== 'user') return false;
+  if (typeof e.kind === 'string' && NOT_DEVELOPER_KINDS.includes(e.kind)) return false;
+  const text = e.content.trimStart();
+  return !CLIENT_ENVELOPES.some((open) => text.startsWith(open));
 }
 
-module.exports = { compareCodePoints, canonJson, sha256, formatTime, jkey, excerpt, humanAuthored };
+/**
+ * A path as the picture records it: root-relative with `/` separators, or
+ * absolute when it lies outside the root. One function for every place a
+ * source is named, so a record and a later reading of it cannot differ.
+ * @param {string} root @param {string} abs @returns {string}
+ */
+function relToRoot(root, abs) {
+  const rel = require('node:path').relative(root, abs);
+  const sep = require('node:path').sep;
+  return rel.startsWith('..') ? abs.split(sep).join('/') : rel.split(sep).join('/');
+}
+
+module.exports = {
+  compareCodePoints, canonJson, sha256, formatTime, jkey, excerpt, humanAuthored, relToRoot,
+};

@@ -50,7 +50,7 @@ function rulingSentence(content) {
 
 /**
  * @typedef {{ tcNodeId: string, createdAt: number, role: string | null,
- *   sessionId: string | null, content: string, excerpt: string }} MinedEntry
+ *   sessionId: string | null, kind?: string | null, content: string, excerpt: string }} MinedEntry
  * @typedef {{ tcNodeId: string, date: string, polarity: 'positive' | 'negative', excerpt: string }} Ruling
  * @typedef {{
  *   status: 'reviewed' | 'reviewed-then-changed' | null,

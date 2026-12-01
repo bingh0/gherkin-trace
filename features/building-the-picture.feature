@@ -36,6 +36,13 @@ Feature: Building the picture
     And the report names the journal as absent and says treecontext is not installed
     And the report names heat, provenance, and review status as dark
 
+  Scenario: A journal written by a newer treecontext than the one installed degrades the picture loudly
+    Given a project with 3 feature files and binding status
+    And a journal store written by a newer treecontext than the one installed beside gherkin-trace
+    When a refresh runs
+    Then the picture is built from the feature files and binding status
+    And the report names the journal as absent and says which treecontext install to upgrade
+
   Scenario: A journal named with a treecontext too old to read it degrades the picture loudly
     Given a project with 3 feature files, binding status, and a journal
     And the treecontext installed beside gherkin-trace predates its node:sqlite door
@@ -120,6 +127,70 @@ Feature: Building the picture
     When a refresh runs
     Then the refresh fails naming the status "exploded" and the statuses this tool reads
     And the failure names the binding status file
+
+  Scenario: Binding status kept in one manifest per feature directory is read whole
+    Given a project with 3 scenarios in its features directory and 2 in a design directory beneath it
+    And each directory holds its own binding status, written beside its feature files
+    When a refresh runs with no binding status named
+    Then the picture links all 5 scenarios to their binding status
+    And no scenario is flagged as never run
+    And the refresh names both binding status files as read
+
+  Scenario: Two binding status sources that disagree about a scenario fail the refresh loudly
+    Given a project with 3 scenarios whose binding status is at the root
+    And a second binding status source beside the feature files records one of them as "failed"
+    When a refresh runs with no binding status named
+    Then the refresh fails naming the scenario, both sources, and both statuses
+
+  Scenario: A row repeated inside one binding status source is not a disagreement
+    Given a project with 3 scenarios whose binding status is at the root
+    And that source records one of them twice, as "passed" and then as "failed"
+    When a refresh runs with no binding status named
+    Then the picture shows that scenario with the status "failed" and the other 2 as "passed"
+
+  Scenario: Binding status files inside installed packages and hidden directories are never read
+    Given a project whose features directory is its root, with 3 scenarios and their binding status
+    And files named like a binding status source inside its installed packages, its repository data, and its picture directory
+    When a refresh runs with no binding status named
+    Then the picture links all 3 scenarios to their binding status
+    And the refresh names one binding status file as read
+
+  Scenario: Several binding status sources are named from the command line
+    Given a project with 3 scenarios in its features directory and 2 in a design directory beneath it
+    And each directory holds its own binding status, written beside its feature files
+    When a refresh runs from the command line naming both binding status files and one that does not exist
+    Then the command line reports both files as read and the third as not there
+
+  Scenario: Two binding status sources that agree about a scenario are both read
+    Given a project with 3 scenarios whose binding status is at the root
+    And a second binding status source beside the feature files records one of them as "passed"
+    When a refresh runs with no binding status named
+    Then the picture links all 3 scenarios to their binding status
+
+  Scenario: Binding status sources outside the project read as unchanged when nothing changed
+    Given a project with 3 scenarios whose two binding status sources are named, one of them outside the project
+    When a refresh runs naming both
+    Then a query naming both reads the sources as unchanged
+
+  Scenario: A change to any binding status source makes the picture's answers stale
+    Given a project with 3 scenarios in its features directory and 2 in a design directory beneath it
+    And each directory holds its own binding status, written beside its feature files
+    When a refresh runs with no binding status named
+    Then a query reads the binding status sources as unchanged
+    And after the features directory's own binding status is rewritten, a query reads the sources as changed
+
+  Scenario: Binding status sources named explicitly replace the ones found
+    Given a project with 3 scenarios in its features directory and 2 in a design directory beneath it
+    And each directory holds its own binding status, written beside its feature files
+    When a refresh runs naming only the design directory's binding status
+    Then the 2 design scenarios are linked to their binding status
+    And the other 3 scenarios are flagged as never run
+
+  Scenario: A named binding status source that is not there is reported, never dropped in silence
+    Given a project with 3 scenarios whose binding status is at the root
+    When a refresh runs naming that source and one that does not exist
+    Then the picture links all 3 scenarios to their binding status
+    And the refresh notes the named source that is not there
 
   Scenario: A binding status source that declares its format is read
     Given a project with 6 scenarios whose binding status opens with its format declaration

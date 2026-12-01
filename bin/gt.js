@@ -67,7 +67,9 @@ options:
   --version, -v           the installed version
   --root <dir>            project root (default: cwd)
   --features <dir>        features directory (default: <root>/features)
-  --manifest <path>       run manifest (default: <root>/run-manifest.ndjson)
+  --manifest <path>       run manifest; may be given more than once (default:
+                          <root>/run-manifest.ndjson and every file of that
+                          name under the features directory)
   --journal <path>        treecontext journal store (default: none)
   --journal-namespace <ns>  journal namespace (default: project)
   --fence <path>          out-of-scope file (default: probe
@@ -84,6 +86,8 @@ async function main() {
   const argv = process.argv.slice(2);
   /** @type {Record<string, string>} */
   const opts = {};
+  /** @type {string[]} every --manifest given, in order */
+  const manifests = [];
   /** @type {string[]} */
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
@@ -103,6 +107,7 @@ async function main() {
     if (a.startsWith('--')) {
       const key = a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
       opts[key] = argv[++i];
+      if (key === 'manifest' && opts[key] !== undefined) manifests.push(opts[key]);
     } else {
       positional.push(a);
     }
@@ -112,7 +117,7 @@ async function main() {
   const gtOpts = {
     root: opts.root,
     featuresDir: opts.features,
-    manifest: opts.manifest,
+    manifest: manifests.length === 0 ? undefined : manifests,
     journal: opts.journal,
     journalNamespace: opts.journalNamespace,
     fence: opts.fence,

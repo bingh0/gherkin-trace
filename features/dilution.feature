@@ -89,6 +89,16 @@ Feature: Spec dilution
     Then the outline's timeline records the run dated "2026-08-04" as one its host could not make
     And the outline's timeline records no failing run
 
+  Scenario: A scenario's recorded runs are read from whichever manifest holds its rows
+    Given the reviewed scenario "Refund a cancelled order" whose runs are recorded in a manifest beside its feature file, and not in the one at the root
+    And that manifest shows it failing at the run dated "2026-08-02"
+    And a commit dated "2026-08-03" reworded its Then steps
+    And that manifest shows it passing at the run dated "2026-08-04"
+    And no sanction in the fence covers the edit
+    When a refresh runs with no binding status named
+    Then a dilution sighting names the commit dated "2026-08-03" and the verdict flip
+    And the sighting ranks at the verdict-coupled tier
+
   # Absorbed edit tiers — reviewed-then-changed vocabulary carried over
 
   Scenario: A quiet edit is flagged as changed without traced discussion
