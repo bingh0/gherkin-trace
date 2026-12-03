@@ -81,6 +81,71 @@ module.exports = (reg) => {
       w.title = title;
     });
 
+  define(/^the design scenario "([^"]+)" names the need "([^"]+)" and its binding status row reads "([^"]+)"$/,
+    (w, title, need, status) => {
+      assert.ok(w.designTitles.includes(title), `"${title}" is not one of the design scenarios`);
+      W.writeFile(w, 'features/design/refunds.feature',
+        featureOf('Refund mechanics', w.designTitles)
+          .replace(`  Scenario: ${title}\n`, `  @needs:${need}\n  Scenario: ${title}\n`));
+      W.gitCommit(w, 'need', '2026-07-02T10:00:00Z');
+      W.writeManifest(w, { statuses: { [title]: status } });
+      w.hostBound = title;
+    });
+
+  define(/^"([^"]+)" is listed as "([^"]+)", needing "([^"]+)" of its host$/,
+    (w, title, status, need) => {
+      const row = w.answer.refinements.find((/** @type {{title: string}} */ r) => r.title === title);
+      assert.ok(row, `"${title}" is not listed`);
+      assert.strictEqual(row.bindingStatus, status);
+      assert.deepStrictEqual(row.needs, [need]);
+    });
+
+  // D12: a row holds the scenario, the manifest's word and `needs`; no
+  // other field, so none that names one need as the one the host lacked.
+  const ROW_KEYS = ['bindingStatus', 'file', 'needs', 'title'];
+
+  define(/^that row says nothing else of the scenario's needs$/, (w) => {
+    const row = w.answer.refinements.find((/** @type {{title: string}} */ r) => r.title === w.hostBound);
+    assert.ok(row, 'the scenario is not listed');
+    assert.deepStrictEqual(Object.keys(row).sort(), ROW_KEYS);
+  });
+
+  define(/^that sibling's row says nothing else of the scenario's needs$/, (w) => {
+    const sib = w.view.siblings.siblings.find((/** @type {{title: string}} */ s) => s.title === w.hostBound);
+    assert.ok(sib, 'the sibling is not shown');
+    assert.deepStrictEqual(Object.keys(sib).sort(), ROW_KEYS);
+  });
+
+  define(/^no other listed scenario names a need$/, (w) => {
+    assert.strictEqual(w.answer.refinements.length, w.designTitles.length);
+    for (const r of w.answer.refinements) {
+      if (r.title !== w.hostBound) assert.ok(!('needs' in r), `${r.title} names a need`);
+    }
+  });
+
+  define(/^one sibling names the need "([^"]+)" and its binding status row reads "([^"]+)"$/,
+    (w, need, status) => {
+      w.hostBound = w.siblingTitles[1];
+      W.writeFile(w, 'features/design/refunds.feature',
+        featureOf('Refund mechanics', [w.target, ...w.siblingTitles])
+          .replace(`  Scenario: ${w.hostBound}\n`, `  @needs:${need}\n  Scenario: ${w.hostBound}\n`));
+      W.gitCommit(w, 'need', '2026-07-02T10:00:00Z');
+      W.writeManifest(w, { statuses: { [w.failedSibling]: 'failed', [w.hostBound]: status } });
+    });
+
+  define(/^that sibling is shown as "([^"]+)", needing "([^"]+)" of its host$/, (w, status, need) => {
+    const sib = w.view.siblings.siblings.find((/** @type {{title: string}} */ s) => s.title === w.hostBound);
+    assert.ok(sib, 'the sibling is not shown');
+    assert.strictEqual(sib.bindingStatus, status);
+    assert.deepStrictEqual(sib.needs, [need]);
+  });
+
+  define(/^the other sibling names no need$/, (w) => {
+    const others = w.view.siblings.siblings.filter((/** @type {{title: string}} */ s) => s.title !== w.hostBound);
+    assert.strictEqual(others.length, 1);
+    assert.ok(!('needs' in others[0]), 'a sibling that names no need shows one');
+  });
+
   define(/^the downward lookup asks what refines it$/, async (w) => {
     await W.runRefresh(w);
     assert.ok(w.result, `refresh failed: ${w.error}`);

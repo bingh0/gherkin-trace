@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const assert = require('node:assert');
 const gt = require('../index');
 
 // Sandbox project helpers for the contract bindings. Each scenario gets a
@@ -238,9 +239,35 @@ function dump(w) {
   return gt.dumpPicture(path.join(w.dir, '.gherkin-trace'));
 }
 
+/**
+ * A project kept in a subdirectory of its git repository: the repository
+ * is the directory above, and `w.dir` is the project. Call it before
+ * anything else builds the world; `gitInit` then leaves the repository as
+ * it is, so every other fixture composes with it.
+ * @param {Record<string, any>} w
+ */
+function projectInSubdirectory(w) {
+  const { execFileSync } = require('node:child_process');
+  assert.ok(!w.dir, 'the world already has a project');
+  w.repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gt-'));
+  removeAtExit(w.repoDir);
+  w.dir = path.join(w.repoDir, 'services', 'billing');
+  fs.mkdirSync(path.join(w.dir, 'features'), { recursive: true });
+  w.journalPath = null;
+  w.manifestPath = null;
+  w.clock = new Date('2026-07-27T14:10:00Z');
+  execFileSync('git', ['-C', w.repoDir, 'init', '-q']);
+  execFileSync('git', ['-C', w.repoDir, 'config', 'user.email', 'world@test']);
+  execFileSync('git', ['-C', w.repoDir, 'config', 'user.name', 'World']);
+  // The top of the repository holds something of its own, committed first.
+  fs.writeFileSync(path.join(w.repoDir, 'README.md'), 'A repository of several projects.\n');
+  gitCommit(w, 'the repository', '2026-07-01T10:00:00Z');
+}
+
 /** @param {Record<string, any>} w */
 function gitInit(w) {
   project(w);
+  if (w.repoDir !== undefined) return;
   const { execFileSync } = require('node:child_process');
   execFileSync('git', ['-C', w.dir, 'init', '-q']);
   execFileSync('git', ['-C', w.dir, 'config', 'user.email', 'world@test']);
@@ -341,6 +368,7 @@ module.exports = {
   pictureHash,
   sourceHashes,
   gitInit,
+  projectInSubdirectory,
   gitCommit,
   writeFile,
   addJournalEntries,

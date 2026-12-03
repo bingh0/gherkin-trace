@@ -20,7 +20,7 @@ const {
 const { GtRefusal, GtRefreshFailure } = require('./errors');
 const { saturationCondition, quarantineCondition, tierAbsenceCondition } = require('./conditions');
 const {
-  sha256, formatTime, compareCodePoints, canonJson, jkey, excerpt, relToRoot,
+  sha256, formatTime, compareCodePoints, canonJson, jkey, excerpt, relToRoot, needsOf,
 } = require('./util');
 
 /** @typedef {import('./sources').GtOptions} GtOptions */
@@ -255,7 +255,7 @@ async function runRefresh(src, refreshedAt) {
   const edges = [];
   /**
    * @type {Array<{key: string, file: string, title: string, line: number,
-   *   tags: string[], steps: string[], bodyHash: string, tier: string}>}
+   *   tags: string[], steps: string[], needs: string[], bodyHash: string, tier: string}>}
    */
   const corpus = [];
   for (const f of parsed) {
@@ -270,6 +270,7 @@ async function runRefresh(src, refreshedAt) {
         line: s.line,
         tags: s.tags,
         steps,
+        needs: needsOf(s.tags),
         bodyHash: sha256(steps.join('\n')),
         tier: f.file.split('/').includes('design') ? 'design' : 'uat',
       });
@@ -286,7 +287,7 @@ async function runRefresh(src, refreshedAt) {
   /** @type {Map<string, import('./history').SnapEntry>} */
   const currentSnap = new Map(corpus.map((c) => [
     jkey(c.file, c.title),
-    { file: c.file, title: c.title, bodyHash: c.bodyHash, steps: c.steps },
+    { file: c.file, title: c.title, bodyHash: c.bodyHash, steps: c.steps, needs: c.needs },
   ]));
   // Outlines: rows are assertion mass (dilution R14) — the working-tree
   // row counts join the historical series.
@@ -621,6 +622,8 @@ async function runRefresh(src, refreshedAt) {
     reviewedKeys,
     truncatedBefore: truncationBoundary(src.root),
     order,
+    outlineNeeds: history.outlineNeeds,
+    unreadable: history.unreadable,
   });
   notes.push(...dilution.notes);
   // A covered edit's reviewed-then-changed flag stands down — the
@@ -687,6 +690,9 @@ async function runRefresh(src, refreshedAt) {
       let hit = binding.get(jkey(c.file, c.title));
       if (hit === undefined && tl !== undefined) {
         for (const former of tl.formerTitles) {
+          // A former title that another scenario holds now is that
+          // scenario's: its row is not a run of the retitled one.
+          if (currentSnap.has(jkey(former.file, former.title))) continue;
           hit = binding.get(jkey(former.file, former.title));
           if (hit !== undefined) break;
         }
@@ -708,6 +714,11 @@ async function runRefresh(src, refreshedAt) {
       bodyHash: c.bodyHash,
       bindingStatus: status,
     };
+    // What the scenario needs of its host, beside its status and never
+    // inside it. The manifest does not say which need a host lacked, so
+    // this lists every need the scenario names and claims no more. A
+    // scenario that names no need has no such field.
+    if (c.needs.length > 0) data.needs = c.needs;
     if (tl !== undefined) {
       data.formerTitles = tl.formerTitles;
       data.lastCommittedChange = tl.lastCommittedChange;

@@ -185,6 +185,104 @@ module.exports = (reg) => {
     W.writeManifest(w, { declare: 1, statuses: { [w.hostBound]: status } });
   });
 
+  /** Put a line of tags before one scenario of the corpus. @param {Record<string, any>} w @param {string} title @param {string} tags */
+  function tagScenario(w, title, tags) {
+    const file = path.join(w.dir, w.scenarios.find((/** @type {{title: string}} */ s) => s.title === title).file);
+    const text = fs.readFileSync(file, 'utf8');
+    assert.ok(text.includes(`  Scenario: ${title}\n`));
+    fs.writeFileSync(file, text.replace(`  Scenario: ${title}\n`, `  ${tags}\n  Scenario: ${title}\n`));
+  }
+
+  define(/^a corpus scenario naming the needs "([^"]+)" and "([^"]+)" whose binding status row reads "([^"]+)"$/,
+    (w, a, b, status) => {
+      W.writeFeatures(w, 1, 3);
+      w.hostBound = w.scenarios[1].title;
+      // Written out of order and among ordinary tags: the picture names
+      // the needs sorted, and only the needs.
+      tagScenario(w, w.hostBound, `@needs:${b} @D41 @sandbox @needs:${a}`);
+      W.writeManifest(w, { declare: 1, statuses: { [w.hostBound]: status } });
+    });
+
+  define(/^the picture names "([^"]+)" and "([^"]+)" as what that scenario needs of its host$/,
+    (w, a, b) => {
+      const node = W.dump(w).nodes.find((n) => n.kind === 'scenario'
+        && /** @type {{title: string}} */ (n.data).title === w.hostBound);
+      assert.ok(node, 'the scenario is missing from the picture');
+      const data = /** @type {{needs?: string[], bindingStatus: unknown}} */ (node.data);
+      // Every need the scenario names: none is singled out as the one its host lacked.
+      assert.deepStrictEqual(data.needs, [a, b].sort());
+      // Beside the status, never inside it.
+      assert.strictEqual(data.bindingStatus, 'unmet');
+    });
+
+  // D12: no field beside `needs` speaks of the needs, so none can name one
+  // need as the one the host lacked. The keys are compared whole: the node
+  // of a scenario that names a need holds what its neighbour that names
+  // none holds, and `needs`.
+  define(/^the picture says nothing else of that scenario's needs$/, (w) => {
+    const scen = W.dump(w).nodes.filter((n) => n.kind === 'scenario');
+    const mine = scen.find((n) => /** @type {{title: string}} */ (n.data).title === w.hostBound);
+    const other = scen.find((n) => /** @type {{title: string}} */ (n.data).title !== w.hostBound);
+    assert.ok(mine && other, 'the picture lacks the scenario or a neighbour');
+    const mineData = /** @type {Record<string, unknown>} */ (mine.data);
+    const otherData = /** @type {Record<string, unknown>} */ (other.data);
+    assert.ok(!('needs' in otherData), 'the neighbour names a need');
+    assert.deepStrictEqual(Object.keys(mineData).sort(), [...Object.keys(otherData), 'needs'].sort());
+    assert.deepStrictEqual(Object.keys(mine).sort(), Object.keys(other).sort());
+  });
+
+  define(/^no other scenario in the picture names a need$/, (w) => {
+    const others = W.dump(w).nodes.filter((x) => x.kind === 'scenario'
+      && /** @type {{title: string}} */ (x.data).title !== w.hostBound);
+    assert.strictEqual(others.length, 2);
+    for (const n of others) {
+      const data = /** @type {{title: string}} */ (n.data);
+      assert.ok(!('needs' in data), `${data.title} names a need it does not have`);
+    }
+  });
+
+  define(/^a feature tagged with the need "([^"]+)", holding a scenario and an outline of 2 rows$/, (w, need) => {
+    W.project(w);
+    fs.writeFileSync(path.join(w.dir, 'features/area.feature'), [
+      `@needs:${need}`,
+      'Feature: Area',
+      '  Scenario: A plain scenario settles',
+      '    Given a precondition',
+      '    Then an outcome holds',
+      '  Scenario Outline: A row settles',
+      '    Given a precondition <n>',
+      '    Then an outcome holds',
+      '  Examples:',
+      '    | n |',
+      '    | 1 |',
+      '    | 2 |',
+      ''].join('\n'));
+  });
+
+  define(/^the picture names "([^"]+)" as what each of those 3 scenarios needs of its host$/, (w, need) => {
+    const nodes = W.dump(w).nodes.filter((n) => n.kind === 'scenario');
+    assert.deepStrictEqual(nodes.map((n) => /** @type {{title: string}} */ (n.data).title).sort(),
+      ['A plain scenario settles', 'A row settles [1]', 'A row settles [2]']);
+    for (const n of nodes) {
+      assert.deepStrictEqual(/** @type {{needs?: string[]}} */ (n.data).needs, [need]);
+    }
+  });
+
+  define(/^a corpus scenario tagged ("@[^"]+"(?:, "@[^"]+")* and "@[^"]+")$/, (w, tags) => {
+    W.writeFeatures(w, 1, 3);
+    w.hostBound = w.scenarios[1].title;
+    tagScenario(w, w.hostBound, [...tags.matchAll(/"([^"]+)"/g)].map((m) => m[1]).join(' '));
+  });
+
+  define(/^the picture names "([^"]+)", and nothing else, as what that scenario needs of its host$/, (w, need) => {
+    const node = W.dump(w).nodes.find((n) => n.kind === 'scenario'
+      && /** @type {{title: string}} */ (n.data).title === w.hostBound);
+    assert.ok(node, 'the scenario is missing from the picture');
+    const data = /** @type {{needs?: string[], tags: string[]}} */ (node.data);
+    assert.strictEqual(data.tags.length, 6, 'the near-misses are not ordinary tags of the scenario');
+    assert.deepStrictEqual(data.needs, [need]);
+  });
+
   define(/^a project whose binding status holds a row with the status "([^"]+)"$/,
     (w, status) => {
       W.writeFeatures(w, 1, 3);

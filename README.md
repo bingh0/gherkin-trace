@@ -7,13 +7,15 @@ where spec lacks traceable intent, and a human can see where their scarce
 review attention is actually needed.
 
 **Status: contract complete.** The reviewed contract is 12 UAT-tier feature
-files — 201 authored scenarios, 219 after outline expansion (7 outlines) —
+files — 287 authored scenarios, 325 after outline expansion (17 outlines) —
 produced by [/scope](https://github.com/bingh0/gherkin-node-test) structured
 scoping interviews: the founding eight files human-ratified file by file, the
 later families ratified as conversation rulings with the journal as the
 record (the human reads no gt feature files — the tool's own working method).
+From 0.4.0 the rulings are also written down in `features/DOCKET.md`, and a
+scenario that holds one carries its tag.
 One design-tier file sits outside the reviewed contract
-(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 276/276. `run-manifest.ndjson` at the repo root and
+(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 383/383. `run-manifest.ndjson` at the repo root and
 `features/design/run-manifest.ndjson` beside the design tier are the committed
 account of the last run — the same artifact gt joins against in host
 projects, dogfooded from this repo's first commit.
@@ -301,39 +303,148 @@ never a guess at the word's meaning.
 
 gt reads run manifests written by gnt/gct 0.8 through 0.13.
 
-**`unmet` (gnt/gct 0.13.0).** A scenario's tag can name a need of the host,
-which the project declares once with a check. On a host that lacks the need
-the scenario is not run, the run is still green, and the row reads `unmet`.
-**A project needs gherkin-trace 0.3.0 or later before it adopts need tags** —
-0.2.0 and older refuse a manifest that holds the status. A project with no
-need tag never sees it. What gt does with it:
+**`unmet` and need tags (gnt/gct 0.13.0).** A scenario's tag can name a need
+of its host, which the project declares once with a check: `@needs:` followed
+by the need's name, on a feature, a scenario or a scenario outline. On a host
+that lacks the need the scenario is not run, the run is still green, and the
+row reads `unmet`. **A project needs gherkin-trace 0.3.0 or later before it
+adopts need tags**: 0.2.0 and older refuse a manifest that holds the status.
 
-- The picture shows the row's own word. An `unmet` scenario has a row, so it
-  is not "never run".
-- **`unmet` is never green.** It spends no sanction, and a span of `unmet`
-  runs is a not-green span like a span of `skipped` ones: an unsanctioned
-  edit to a reviewed scenario inside it, followed by a pass, is sighted as a
-  verdict-coupled edit. The sighting lists the statuses the span's runs
-  recorded, and says so in words when none of them was a failure.
-- An outline whose rows are all `unmet` is recorded as `unmet`, not as failed.
-- Manifests differ between hosts that differ in what they have, and gt reads
-  the committed manifest's history as the scenario's verdicts. A manifest
-  committed from a host that lacks a need turns `passed` rows into `unmet`
-  ones, and gt cannot tell that from any other reason. **Commit the manifest
-  from the host the project declares to have everything**: a manifest
-  written there never holds `unmet`, and these sightings do not arise.
+No runner that writes `unmet` from a need tag is released yet (the latest
+`gherkin-node-test` is 0.12.1). Every `unmet` row and every need tag gt has
+been tested on was written by hand in gt's own tests, to the runners'
+contract, and not recorded from a runner.
 
-`unmet` is read strictly for now, and a later release will narrow it. The
-strict reading cannot tell two things apart: a scenario that has needed
-something of its host since before it last passed, whose manifest was simply
-committed from a host without it; and a scenario that gained its need tag in
-the same stretch of history as the edit. The first is the host's doing and
-says nothing about the edit. The second can hide a failure that was never
-recorded. The need is named in the feature file's tag, and gt already reads
-every old revision of the feature files, so it can see which of the two
-happened: the first will stop raising an edit's rank, the second will keep
-doing so. Nothing a project writes changes for this, and the change only
-removes sightings.
+What gt does:
+
+- **A tag is a need tag exactly when it is `@needs:` and a name** of
+  lowercase letters, digits and hyphens that begins with a letter. Every
+  other tag is an ordinary tag, a near-miss included (the runners refuse
+  the near-misses that matter). A feature's tags reach each of its
+  scenarios and each row of its outlines.
+- **The status stays the manifest's word, and the needs are named beside
+  it.** A scenario that names needs carries them in a field of its own,
+  `needs`: on its node in the picture, on each row a downward lookup or a
+  neighborhood view lists with a binding status, and on each run of its
+  dilution timeline (what it needed at that run). The field lists every
+  need the scenario names. It never says which one the host lacked: the
+  manifest does not say. Where a scenario names no need there is no such
+  field. An `unmet` scenario has a row, so it is not "never run".
+- **A scenario's needs are part of what a review approved, and a change of
+  needs is its own kind of change.** A need that arrives on, leaves, or
+  changes on a reviewed scenario is a change after review: a quiet edit, or
+  a declared edit when the journal discusses it. An uncommitted change of
+  needs counts too.
+  - Only a Sanctioned-changes entry with the direction `rewords` covers it,
+    never the direction of whatever else the commit did to the steps. A
+    commit that drops a Then and adds a need must be covered for both, by
+    one entry or by two; under a sanction for the drop alone it is a
+    sanction violation. A confirmation or a violation that concerns a
+    change of needs names the needs, as `{from, to}`. So does the
+    `changed` row of a dilution timeline when the needs moved in that
+    commit: there `needs` is `{from, to}`, where on a run row it is the
+    list of what the scenario needed at that run.
+  - It does not move the assertion count, and it does not break identity: a
+    retitle with unchanged steps is the same scenario when its needs moved
+    in the same commit, and the move is recorded as a change.
+  - A sighting of a change of needs alone gives no direction: no step moved.
+- **`unmet` is never green.** It spends no sanction and ends no failing
+  span.
+- **A run its host could not make is read by what the scenario needed.**
+  - The scenario names the same needs at the run as at its last passing run
+    before it: it needed this all along, the host is why it did not run,
+    and the run is no evidence either way. It is left out of the verdicts
+    every dilution judgment reads, and each judgment is made as it would be
+    had the run not been recorded. One test is the exception: the one for
+    a failing scenario tagged out, below. The timeline still shows the
+    run, with `reading: "host"`.
+  - Anything else, and the run is not green, like a skipped one
+    (`reading: "not-green"`): the needs differ from those at that passing
+    run, there is no earlier passing run, the scenario names no need, or a
+    version of its feature file could not be read in the commit of that
+    passing run, in the commit of this run, or in any commit between them.
+    A doubt is never read in the edit's favour. An unsanctioned change in
+    a span of such runs that ends in a pass is sighted as a verdict-coupled
+    edit, the arrival of the need included.
+  - Runs and changes of needs are placed by the order of their commits and
+    never by their dates. A need changed in the commit that records a run
+    is the scenario's need at that run.
+- **A failing scenario tagged out is sighted without waiting for a pass.**
+  A need arrives on a reviewed scenario whose last recorded run before
+  that commit was not a pass, and every run recorded since that commit
+  shows `unmet`: the suite went green because the scenario stopped
+  running. It is sighted at the tier of a verdict-coupled edit (signal
+  `need-muted failure`), naming the need, the last run before it and the
+  first run its host could not make. Each arrival is tested by the runs
+  around its own commit. A scenario that was passing when the need
+  arrived, or a need that only left, is not read this way.
+  - The runs since the arrival are counted as they were recorded, and by
+    this test alone: a run read as the host's doing counts among them. So
+    a need that the scenario named at its last passing run, taken off and
+    put back after a run that was not a pass, is sighted, though every
+    `unmet` run since is read as the host's doing and shows
+    `reading: "host"`.
+  - The run before the arrival is the last one that is not read as the
+    host's doing: such a run is no evidence either way and is passed
+    over. So a scenario that names a need, passes, and is then `unmet` on
+    a host that lacks the need was passing when a second need arrives, or
+    when its need is taken off and put back with no run between, and is
+    not sighted. A scenario whose need never left is not sighted when its
+    host stops meeting it: nothing arrived.
+  - A live sanction for `rewords` does not silence it: the sighting names
+    the entry, the entry is not spent, and the change stays listed as a
+    change after review. When the scenario later passes, the entry is spent
+    at that run and the change is confirmed.
+  - In a shallow clone whose boundary hides when the need arrived, the
+    reading is not made, and a note says so, when a run is recorded
+    after the boundary commit. A clone that holds one commit (depth 1)
+    holds no such run: it gives no note and no sighting.
+- **A retitled scenario keeps the runs recorded under its former title up
+  to the commit of the retitle.** A run recorded under that title in or
+  after that commit belongs to whatever scenario holds the title then. The
+  dilution judgments read a scenario's runs across its titles this way, so
+  a pass under a former title is its last passing run, and a failure under
+  a former title starts a failing span. A scenario moved to another file,
+  with its title as it was, is read as a retitled one is: the runs recorded
+  under its former file, up to the commit of the move, are its runs.
+  - What a scenario created under a title reads of the runs recorded
+    under it before is settled by how the title's last holder left it,
+    and by nothing that happens to that holder afterwards.
+  - The last holder left the title by a retitle: the new scenario has no
+    run from before the commit that created it. A run recorded in that
+    commit is its first, and no manifest row is on the timelines of both.
+    Deleting the retitled scenario later changes nothing.
+  - The last holder was deleted under the title: the new scenario
+    continues it, and reads the runs recorded under the title from where
+    that holder came to it: its creation under the title, or its last
+    retitle into it. So a scenario deleted and created again under its
+    title reads the title's earlier runs, as it always did, with two
+    exceptions: when a scenario was retitled away from the title before
+    the deleted one took it, the runs from before that retitle stay the
+    retitled scenario's; and a holder that left the title, came back to
+    it and was then deleted hands on only the runs since its return.
+- An outline whose rows are all `unmet` is recorded as `unmet`, not as
+  failed, and its own timeline reads such a run as its rows do.
+- **Limits.** gt reads need tags from the feature files and nothing from
+  the step side (written into the fence). A need's check edited to answer
+  no turns a row `unmet` with no tag changed, and gt reads that run as the
+  host's doing. And a manifest committed from a host that lacks a need a
+  scenario has always named reads as the host's doing only when the
+  scenario has passed before: **commit the manifest from the host the
+  project declares to have everything**, and no `unmet` row arises at all.
+
+**For a project that uses no need tag**, four things differ from 0.3.2; the
+CHANGELOG's 0.4.0 entry lists them in full. In short: a scenario's runs
+under a former title, or in a former file when it was moved, are now read
+by the dilution judgments, up to the retitle or the move, and a scenario
+created under a title that its last holder left by a retitle no longer
+reads the runs from before its creation; a manifest row
+under a former title is not a scenario's status when another scenario holds
+that title now, and is matched once, so the count of unmatched manifest
+rows, one too low there in 0.3.2, is right; an `unmet` row of a scenario that names no need (which no
+runner writes) shows `reading: "not-green"` in its timeline; and a project
+in a subdirectory of its git repository, or in a linked worktree, now reads
+its verdict history. Nothing else differs.
 
 ### The fence (`OUT-OF-SCOPE.md`)
 

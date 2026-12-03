@@ -17,6 +17,15 @@ Feature: Tracing intent
     Then the 3 design scenarios are listed
     And each listed scenario shows its binding status
 
+  @D6
+  Scenario: A downward lookup names what a refinement needs of its host
+    Given a UAT scenario "Refund a cancelled order" refined by 3 design scenarios
+    And the design scenario "Refund a cancelled order via the gateway" names the need "sandbox" and its binding status row reads "unmet"
+    When the downward lookup asks what refines it
+    Then "Refund a cancelled order via the gateway" is listed as "unmet", needing "sandbox" of its host
+    And that row says nothing else of the scenario's needs
+    And no other listed scenario names a need
+
   Scenario: An upward lookup names the intent behind a design scenario
     Given a design scenario "Reject a refund above the original amount" refining the UAT scenario "Refund a cancelled order"
     When the upward lookup asks what intent it traces to
@@ -29,6 +38,15 @@ Feature: Tracing intent
     And the view shows both siblings with their binding status
     And the view shows the journal discussion
     And the view shows the adjacent fence ruling
+
+  @D6
+  Scenario: The neighborhood view names what a sibling needs of its host beside its status
+    Given a design scenario with a UAT parent, 2 sibling design scenarios, journal discussion, and an adjacent fence ruling
+    And one sibling names the need "sandbox" and its binding status row reads "unmet"
+    When the neighborhood view is asked for
+    Then that sibling is shown as "unmet", needing "sandbox" of its host
+    And that sibling's row says nothing else of the scenario's needs
+    And the other sibling names no need
 
   Scenario: An empty neighborhood names each absence
     Given a design scenario with a UAT parent, no sibling design scenarios, no journal discussion, and no adjacent fence ruling

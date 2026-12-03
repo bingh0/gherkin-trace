@@ -197,7 +197,7 @@ function snapOf(dir) {
         const body = text.split('\n').filter((l) => /^\s{4}\S/.test(l)).map((l) => l.trim());
         const rel = path.relative(dir, full).split(path.sep).join('/');
         snap.set(jkey(rel, title), {
-          file: rel, title, steps: body, bodyHash: sha256(body.join('\n')),
+          file: rel, title, steps: body, bodyHash: sha256(body.join('\n')), needs: [],
         });
       }
     }
@@ -286,6 +286,7 @@ test('a commit that is not on the line darkens the dilution signals and is never
       events: [{ event: 'created', commit: 'aaa', date: at }],
       formerTitles: [], uncommittedChange: false, lastCommittedChange: null,
       mass: [{ commit: 'aaa', date: at, thens: 1 }],
+      needs: [{ commit: 'aaa', date: at, needs: [] }],
     }]]),
     massSeries: new Map([[key, [{ commit: 'aaa', date: at, thens: 1, rows: null }]]]),
     closed: [],
@@ -307,6 +308,8 @@ test('a commit that is not on the line darkens the dilution signals and is never
     reviewedKeys: new Set([key]),
     truncatedBefore: null,
     order: line,
+    outlineNeeds: new Map(),
+    unreadable: new Map(),
   });
   const out = read(order);
   assert.strictEqual(out.dark, true);
@@ -429,6 +432,7 @@ test('the working tree\'s rows come last in a dilution timeline', () => {
       ],
       formerTitles: [], uncommittedChange: true, lastCommittedChange: at,
       mass: [{ commit: 'aaa', date: at, thens: 1 }],
+      needs: [{ commit: 'aaa', date: at, needs: [] }],
     }]]),
     massSeries: new Map([[key, [{ commit: 'aaa', date: at, thens: 1, rows: null }]]]),
     closed: [],
@@ -441,6 +445,8 @@ test('the working tree\'s rows come last in a dilution timeline', () => {
     reviewedKeys: new Set([key]),
     truncatedBefore: null,
     order: new Map([['aaa', 0], ['bbb', 1]]),
+    outlineNeeds: new Map(),
+    unreadable: new Map(),
   });
   assert.deepStrictEqual((out.timelinesOut.get(key) ?? []).map((r) => [r.event, r.commit]), [
     ['mass', 'aaa'], ['created', 'aaa'], ['verdict', 'bbb'], ['changed', ''],

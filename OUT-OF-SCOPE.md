@@ -136,6 +136,18 @@ when ruled.
   breaches and pressure) is unchanged. (D1 ruling; entry written
   2026-08-11, pre-edit)
 
+## Declined — host needs (design sitting 2026-11-30, features/DOCKET.md)
+
+- **Reading the code that declares or checks a need** — gherkin-trace
+  reads a scenario's need tags from the feature files and nothing from the
+  step side. A check edited to answer no, or a project's has-everything
+  setting removed, turns a manifest row `unmet` with no change to any tag;
+  that run is read as the host's doing. The edit itself is still reported
+  as a change after review. Known limit, declined rather than closed:
+  reading step code is the generic code-AST knowledge graph this fence
+  already declines.
+  (D8, 2026-11-30)
+
 ## Declined — spec dilution family (interview 2026-08-06 → 2026-08-11)
 
 - **Dilution as a gate** — gt watches and reports; it never blocks a run,
@@ -224,6 +236,12 @@ where they would otherwise find an open question.
 
 ## Deferred
 
+- **A sanction direction of its own for a change of needs** — a need
+  arriving on, leaving, or changing on a reviewed scenario is covered by a
+  Sanctioned-changes entry with the direction `rewords`, and by no other:
+  the text changed and the count of assertions did not. A word that says
+  "narrowed to some hosts" belongs to the scoping skill's grammar and is
+  raised there, not invented here. (D9, 2026-11-30)
 - **`@id` / `@realizes` tag conventions** — external resolution first
   (paths, titles, git rename tracking, journal provenance). Tags are
   adopted only if field runs show external resolution losing links; the

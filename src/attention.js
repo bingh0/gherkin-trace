@@ -406,7 +406,9 @@ function signalTier(signal) {
 function dilutionTier(signal) {
   switch (signal) {
     case 'sanction violation': return 'sanction-violation';
-    case 'verdict-coupled edit': return 'verdict-coupled';
+    case 'verdict-coupled edit':
+    case 'need-muted failure':
+      return 'verdict-coupled';
     case 'assertion decline': return 'assertion-decline';
     case 'sanction confirmation':
     case 'unconsumed sanction':
@@ -419,6 +421,7 @@ function dilutionTier2(signal) {
   switch (signal) {
     case 'sanction violation':
     case 'verdict-coupled edit':
+    case 'need-muted failure':
     case 'assertion decline':
     case 'sanction confirmation':
     case 'unconsumed sanction':

@@ -49,18 +49,24 @@ function mustBeRun(w, manifest = 'run-manifest.ndjson') {
 }
 
 /**
- * @param {string} title @param {number} thens @param {{reword?: string, flavor?: string}} [opts]
+ * @param {string} title @param {number} thens
+ * @param {{reword?: string, flavor?: string, needs?: string[]}} [opts]
+ * `needs` writes a need tag for each name on a line before the scenario.
  */
 function scenarioBlock(title, thens, opts = {}) {
   const suffix = opts.reword === undefined ? '' : ` ${opts.reword}`;
+  const needs = opts.needs ?? [];
+  const tags = needs.length === 0 ? [] : [`  ${needs.map((n) => `@needs:${n}`).join(' ')}`];
   const lines = opts.flavor === 'card'
     ? [
+      ...tags,
       `  Scenario: ${title}`,
       '    Given a stored card on the account',
       '    When the charge is submitted to the network',
       `    Then the network acknowledges the charge${suffix}`,
     ]
     : [
+      ...tags,
       `  Scenario: ${title}`,
       '    Given a paid order',
       '    When the refund is requested',
@@ -124,14 +130,14 @@ function writeFence(w, entries, commitDate) {
 /**
  * Base world: one reviewed scenario committed with a journal ruling.
  * @param {Record<string, any>} w @param {string} title
- * @param {{thens?: number, ruling?: boolean, initDate?: string}} [opts]
+ * @param {{thens?: number, ruling?: boolean, initDate?: string, needs?: string[]}} [opts]
  */
 async function baseWorld(w, title, opts = {}) {
   W.gitInit(w);
   w.clock = new Date('2026-08-20T10:00:00Z');
   w.featureFile = 'features/payments.feature';
   w.title = title;
-  w.specs = [{ title, thens: opts.thens ?? 2 }];
+  w.specs = [{ title, thens: opts.thens ?? 2, needs: opts.needs ?? [] }];
   writeFeature(w);
   writeFence(w, [], '');
   commit(w, 'corpus', `${opts.initDate ?? '2026-07-20'}T10:00:00Z`);
@@ -391,8 +397,15 @@ module.exports = (reg) => {
       if (step === 'passed') runAt(w, bystander, ONE_SECOND);
       else if (step === 'failed') runAt(w, { ...bystander, [w.title]: 'failed' }, ONE_SECOND);
       else if (step === 'its Then steps were reworded') rewordAt(w, ONE_SECOND);
-      else assert.fail(`no fixture for the story step "${step}"`);
-      if (step !== 'its Then steps were reworded') runs++;
+      else if (step === 'its host could not run it') runAt(w, { ...bystander, [w.title]: 'unmet' }, ONE_SECOND);
+      else if (/^was given the need "[^"]+"$/.test(step)) {
+        w.specs[0].needs = [...w.specs[0].needs, step.split('"')[1]];
+        writeFeature(w);
+        W.gitCommit(w, 'need', ONE_SECOND);
+        w.needHash = git(w, ['rev-parse', 'HEAD']);
+        w.needCommits = [...(w.needCommits ?? []), w.needHash];
+      } else assert.fail(`no fixture for the story step "${step}"`);
+      if (step !== 'its Then steps were reworded' && !step.startsWith('was given')) runs++;
     }
     // Every run of the story is a recorded run: none was swallowed for
     // writing the same bytes as the one before.
@@ -948,8 +961,17 @@ module.exports = (reg) => {
     assert.strictEqual(item.tier, 'quiet-edit');
   });
 
-  define(/^the reviewed scenario outline "([^"]+)" passing at every recorded run$/,
-    async (w, name) => {
+  define(/^the reviewed scenario outline "([^"]+)" naming the need "([^"]+)" and passing at every recorded run$/,
+    async (w, name, need) => {
+      w.outlineNeeds = [need];
+      await outlineWorld(w, name);
+    });
+
+  define(/^the reviewed scenario outline "([^"]+)" passing at every recorded run$/, outlineWorld);
+
+  /** @param {Record<string, any>} w @param {string} name */
+  async function outlineWorld(w, name) {
+    {
       W.gitInit(w);
       w.clock = new Date('2026-08-20T10:00:00Z');
       w.featureFile = 'features/retries.feature';
@@ -966,11 +988,13 @@ module.exports = (reg) => {
         createdAt: W.toUnix('2026-07-20T11:00:00Z'),
       }]);
       recordOutlineRun(w, '2026-07-31');
-    });
+    }
+  }
 
   /** @param {Record<string, any>} w */
   function writeOutline(w) {
     const lines = ['Feature: Retries',
+      ...(w.outlineNeeds ?? []).map((/** @type {string} */ n) => `  @needs:${n}`),
       `  Scenario Outline: ${w.title}`,
       '    Given <n> failed attempts',
       '    When the retry budget is checked',
@@ -1728,11 +1752,15 @@ module.exports = (reg) => {
       // the span are readable; the span's start is beyond the boundary.
       const clone = path.join(w.dir, '..', `${path.basename(w.dir)}-shallow`);
       W.removeAtExit(clone);
+      // A project in a subdirectory: the clone is of its repository, and
+      // the project is the same subdirectory of the clone.
       execFileSync('git', ['clone', '--depth', '3',
-        `file://${w.dir}`, clone], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        `file://${w.repoDir ?? w.dir}`, clone], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
       w.fullDir = w.dir;
-      w.dir = clone;
-      w.manifestPath = path.join(clone, 'run-manifest.ndjson');
+      w.dir = w.repoDir === undefined ? clone : path.join(clone, path.relative(w.repoDir, w.dir));
+      w.manifestPath = path.join(w.dir, 'run-manifest.ndjson');
+      assert.strictEqual(git(w, ['rev-parse', '--is-shallow-repository']), 'true',
+        'the fixture\'s clone is not shallow');
     });
 
   define(/^the report states the span's order could not be established$/, (w) => {
@@ -1746,5 +1774,11 @@ module.exports = (reg) => {
     const signals = node.data.dilution?.signals ?? [];
     assert.deepStrictEqual(signals.map((/** @type {{signal: string}} */ s) => s.signal), [],
       'a sighting was manufactured across the truncation boundary');
+  });
+
+  // --- need tags, and a project below the top of its repository --------------
+  require('./dilution-needs.steps')(define, {
+    git, commit, noteRun, mustBeRun, mustBeBackdated, writeFeature, recordRun, baseWorld,
+    findScenario, findSignal, attention, writeFence,
   });
 };

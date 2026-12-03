@@ -1,6 +1,6 @@
 'use strict';
 const { execFileSync } = require('node:child_process');
-const { sha256, compareCodePoints, jkey } = require('./util');
+const { sha256, compareCodePoints, jkey, needsOf, sameNeeds } = require('./util');
 
 // Scenario timelines mined from git history — the identity machinery.
 //
@@ -15,14 +15,27 @@ const { sha256, compareCodePoints, jkey } = require('./util');
 // thread closes, the new scenario starts fresh, and candidates are offered
 // with evidence, never silently adopted.
 
-/** @typedef {{ file: string, title: string, bodyHash: string, steps: string[] }} SnapEntry */
+// A scenario's needs of its host (its `@needs:` tags) are part of what a
+// review approved, and a change of needs is a change. It is its own kind
+// of change: the needs are never folded into the body hash, so a need
+// neither gives a change the direction of the steps beside it nor breaks
+// identity on a retitle.
+
+/**
+ * @typedef {{ file: string, title: string, bodyHash: string, steps: string[], needs: string[] }} SnapEntry
+ * `needs`: the need names the scenario's tags carry, sorted.
+ */
 /**
  * @typedef {{
  *   event: 'created' | 'changed' | 'renamed',
  *   commit: string,
  *   date: string,
  *   from?: { file: string, title: string },
+ *   needs?: { from: string[], to: string[] },
+ *   needsOnly?: true,
  * }} TimelineEvent
+ * On a `changed` event, `needs` says the scenario's needs moved, and
+ * `needsOnly` that nothing else did: no step line changed.
  */
 /**
  * @typedef {{
@@ -32,7 +45,10 @@ const { sha256, compareCodePoints, jkey } = require('./util');
  *   lastCommittedChange: string | null,
  *   healedBy?: string,
  *   mass: Array<{ commit: string, date: string, thens: number }>,
+ *   needs: Array<{ commit: string, date: string, needs: string[] }>,
  * }} Timeline
+ * `needs`: what the scenario needed of its host over the committed
+ * history, one point at its creation and one per change, in commit order.
  */
 /**
  * @typedef {{
@@ -40,7 +56,10 @@ const { sha256, compareCodePoints, jkey } = require('./util');
  *   closedAt: { commit: string, date: string },
  *   reason: 'deleted' | 'unconfirmed-rename',
  *   candidates: Array<{ file: string, title: string, evidence: Record<string, unknown> }>,
+ *   events: TimelineEvent[],
  * }} ClosedThread
+ * `events`: what the thread's timeline held when it closed: how it came
+ * to the title it was deleted under, and the titles it left by a retitle.
  */
 /**
  * @typedef {{
@@ -49,7 +68,15 @@ const { sha256, compareCodePoints, jkey } = require('./util');
  *   closed: ClosedThread[],
  *   skipped: { commits: number, blobs: number },
  *   outlineSeries: Map<string, Array<{ commit: string, date: string, rows: number }>>,
+ *   outlineNeeds: Map<string, Array<{ commit: string, date: string, needs: string[] }>>,
+ *   unreadable: Map<string, Array<{ from: string, until: string | null }>>,
  * }} History
+ * `outlineNeeds`: an outline's needs over the committed history, as its
+ * rows carry them. `unreadable`: per feature file, the stretches of the
+ * history in which its version could not be read: from the commit `from`
+ * up to, and not including, the commit `until` (null: never read again).
+ * What the file held in such a stretch, its scenarios' needs included, is
+ * carried forward from before it and is a guess.
  */
 
 /**
@@ -118,7 +145,10 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
   // review expiry errs conservative (false expiry = one cheap re-glance).
   const log = git(root, ['log', '--first-parent', '--reverse', '--format=%H %cI', '--', featuresRel]);
   if (log === null || log.trim() === '') {
-    return { available: false, timelines: new Map(), closed: [], skipped: { commits: 0, blobs: 0 }, outlineSeries: new Map() };
+    return {
+      available: false, timelines: new Map(), closed: [], skipped: { commits: 0, blobs: 0 },
+      outlineSeries: new Map(), outlineNeeds: new Map(), unreadable: new Map(),
+    };
   }
   const commits = log.trim().split('\n').map((l) => {
     const sp = l.indexOf(' ');
@@ -128,9 +158,13 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
   // Parse every distinct blob once; snapshots share parses across commits.
   /** @type {Map<string, import('gherkin-node-test').ParsedFeature | null>} */
   const blobCache = new Map();
-  /** @type {Array<{ commit: string, date: string, snap: Map<string, SnapEntry>, outlines: Map<string, number> }>} */
+  /** @type {Array<{ commit: string, date: string, snap: Map<string, SnapEntry>, outlines: Map<string, number>, outlineNeeds: Map<string, string[]> }>} */
   const snapshots = [];
   const skipped = { commits: 0, blobs: 0 };
+  /** @type {History['unreadable']} */
+  const unreadable = new Map();
+  /** @type {Map<string, { from: string, until: string | null }>} file → its stretch still open */
+  const stillUnreadable = new Map();
   for (const c of commits) {
     const tree = git(root, ['ls-tree', '-r', c.hash, '--', featuresRel]);
     if (tree === null) {
@@ -141,6 +175,10 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
     const snap = new Map();
     /** @type {Map<string, number>} */
     const outlines = new Map();
+    /** @type {Map<string, string[]>} an outline's needs: its rows carry its tags, so any row answers */
+    const outlineNeeds = new Map();
+    /** @type {Set<string>} the files whose version in this commit could not be read */
+    const unreadHere = new Set();
     const prevSnap = snapshots.length > 0 ? snapshots[snapshots.length - 1].snap : null;
     for (const line of tree.trim().split('\n')) {
       if (line === '') continue;
@@ -155,6 +193,13 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
         // commit would manufacture permanent false deleted+created breaks
         // for every scenario in the file (adversarial catch, empirical).
         skipped.blobs++;
+        unreadHere.add(file);
+        if (!stillUnreadable.has(file)) {
+          /** @type {{ from: string, until: string | null }} */
+          const stretch = { from: c.hash, until: null };
+          stillUnreadable.set(file, stretch);
+          unreadable.set(file, [...(unreadable.get(file) ?? []), stretch]);
+        }
         if (prevSnap !== null) {
           for (const [k, e] of prevSnap) {
             if (e.file === file) snap.set(k, e);
@@ -169,15 +214,43 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
           title: s.name,
           bodyHash: sha256(steps.join('\n')),
           steps,
+          needs: needsOf(s.tags),
         });
       }
       for (const o of parsed.outlines) {
-        outlines.set(jkey(file, outlineBase(o.name)), o.rows);
+        const base = outlineBase(o.name);
+        outlines.set(jkey(file, base), o.rows);
+        const row = parsed.scenarios.find((s) => s.name !== base && outlineBase(s.name) === base);
+        if (row !== undefined) outlineNeeds.set(jkey(file, base), needsOf(row.tags));
       }
     }
-    snapshots.push({ commit: c.hash, date: c.date, snap, outlines });
+    // A stretch ends at the first commit in which the file is read again,
+    // or is gone.
+    for (const [file, stretch] of stillUnreadable) {
+      if (unreadHere.has(file)) continue;
+      stretch.until = c.hash;
+      stillUnreadable.delete(file);
+    }
+    snapshots.push({ commit: c.hash, date: c.date, snap, outlines, outlineNeeds });
   }
-  snapshots.push({ commit: '', date: '', snap: current, outlines: currentOutlines });
+  snapshots.push({
+    commit: '', date: '', snap: current, outlines: currentOutlines, outlineNeeds: new Map(),
+  });
+
+  // What each outline needed of its host, one point per change, over the
+  // committed history: an outline's own reading of a run its host could
+  // not make agrees with its rows'.
+  /** @type {History['outlineNeeds']} */
+  const outlineNeedsSeries = new Map();
+  for (const s of snapshots) {
+    for (const [key, needs] of s.outlineNeeds) {
+      const arr = outlineNeedsSeries.get(key) ?? [];
+      if (arr.length === 0 || !sameNeeds(arr[arr.length - 1].needs, needs)) {
+        arr.push({ commit: s.commit, date: s.date, needs });
+      }
+      outlineNeedsSeries.set(key, arr);
+    }
+  }
 
   // Outline row series (dilution R14): rows joining or leaving an outline
   // are assertion mass, never scenario removal — one point per change.
@@ -232,11 +305,16 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
       if (prevEntry !== undefined) {
         const tk = /** @type {string} */ (alive.get(key)) ?? key;
         nextAlive.set(key, tk);
-        if (prevEntry.bodyHash !== entry.bodyHash) {
-          appendEvent(timelines, tk, isWorkingTree
-            ? { event: 'changed', commit: '', date: '' }
-            : { event: 'changed', commit, date });
-          if (!isWorkingTree) appendMass(timelines, tk, commit, date, entry);
+        // A change is a change of the steps, of the needs, or of both.
+        // Only a change of the steps moves the assertion mass.
+        const stepsMoved = prevEntry.bodyHash !== entry.bodyHash;
+        if (stepsMoved || !sameNeeds(prevEntry.needs, entry.needs)) {
+          appendEvent(timelines, tk, changedEvent(isWorkingTree ? '' : commit,
+            isWorkingTree ? '' : date, prevEntry, entry));
+          if (!isWorkingTree) {
+            if (stepsMoved) appendMass(timelines, tk, commit, date, entry);
+            appendNeeds(timelines, tk, commit, date, entry);
+          }
         }
       } else {
         appeared.push({ key, entry });
@@ -283,6 +361,14 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
             date: isWorkingTree ? '' : date,
             from: { file: oldOne.entry.file, title: oldOne.entry.title },
           });
+          // A retitle whose steps are unchanged is the same scenario
+          // whatever its needs did in that commit, and a move of its needs
+          // there is a change.
+          if (!sameNeeds(oldOne.entry.needs, newOne.entry.needs)) {
+            appendEvent(timelines, oldOne.timelineKey, changedEvent(isWorkingTree ? '' : commit,
+              isWorkingTree ? '' : date, oldOne.entry, newOne.entry));
+            if (!isWorkingTree) appendNeeds(timelines, oldOne.timelineKey, commit, date, newOne.entry);
+          }
           rebindThread(timelines, oldOne.timelineKey, newOne.key);
           nextAlive.set(newOne.key, newOne.key);
           consumedVanished.add(oldOne.key);
@@ -307,13 +393,14 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
           // review expires to reviewed-then-changed as the derivable
           // middle-band outcome.
           const target = /** @type {SnapEntry} */ (snap.get(toKey));
-          if (target.bodyHash !== v.entry.bodyHash) {
-            appendEvent(timelines, v.timelineKey, {
-              event: 'changed',
-              commit: isWorkingTree ? '' : commit,
-              date: isWorkingTree ? '' : date,
-            });
-            if (!isWorkingTree) appendMass(timelines, v.timelineKey, commit, date, target);
+          const healedSteps = target.bodyHash !== v.entry.bodyHash;
+          if (healedSteps || !sameNeeds(v.entry.needs, target.needs)) {
+            appendEvent(timelines, v.timelineKey, changedEvent(isWorkingTree ? '' : commit,
+              isWorkingTree ? '' : date, v.entry, target));
+            if (!isWorkingTree) {
+              if (healedSteps) appendMass(timelines, v.timelineKey, commit, date, target);
+              appendNeeds(timelines, v.timelineKey, commit, date, target);
+            }
           }
           const tl = timelines.get(v.timelineKey);
           if (tl) tl.healedBy = healingRuling.get(v.key);
@@ -343,6 +430,7 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
             title: c.to.entry.title,
             evidence: c.evidence,
           })),
+          events: timelines.get(v.timelineKey)?.events ?? [],
         });
         timelines.delete(v.timelineKey);
       }
@@ -369,7 +457,10 @@ function collectHistory(root, featuresRel, current, healings = [], currentOutlin
     tl.uncommittedChange = tl.events.some((e) => e.date === '' && e.event !== 'renamed');
   }
 
-  return { available: true, timelines, closed, skipped, outlineSeries };
+  return {
+    available: true, timelines, closed, skipped, outlineSeries,
+    outlineNeeds: outlineNeedsSeries, unreadable,
+  };
 }
 
 /**
@@ -432,6 +523,9 @@ function startThread(timelines, nextAlive, key, event, entry) {
     mass: entry !== undefined && event.date !== ''
       ? [{ commit: event.commit, date: event.date, thens: thenCount(entry.steps) }]
       : [],
+    needs: entry !== undefined && event.date !== ''
+      ? [{ commit: event.commit, date: event.date, needs: entry.needs }]
+      : [],
   });
   nextAlive.set(key, key);
 }
@@ -453,6 +547,36 @@ function appendMass(timelines, key, commit, date, entry) {
   if (tl && date !== '') {
     tl.mass.push({ commit, date, thens: thenCount(entry.steps) });
   }
+}
+
+/**
+ * The needs series moves only when the needs do: one point per change.
+ * @param {Map<string, Timeline>} timelines @param {string} key
+ * @param {string} commit @param {string} date @param {SnapEntry} entry
+ */
+function appendNeeds(timelines, key, commit, date, entry) {
+  const tl = timelines.get(key);
+  if (!tl) return;
+  const last = tl.needs[tl.needs.length - 1];
+  if (last === undefined || !sameNeeds(last.needs, entry.needs)) {
+    tl.needs.push({ commit, date, needs: entry.needs });
+  }
+}
+
+/**
+ * The event of a change from one version of a scenario to the next. It
+ * names the needs when they moved, and says so when they alone did.
+ * @param {string} commit @param {string} date `''` for the working tree
+ * @param {SnapEntry} before @param {SnapEntry} after
+ * @returns {TimelineEvent}
+ */
+function changedEvent(commit, date, before, after) {
+  /** @type {TimelineEvent} */
+  const event = { event: 'changed', commit, date };
+  if (sameNeeds(before.needs, after.needs)) return event;
+  event.needs = { from: before.needs, to: after.needs };
+  if (before.bodyHash === after.bodyHash) event.needsOnly = true;
+  return event;
 }
 
 /** @param {Map<string, Timeline>} timelines @param {string} fromKey @param {string} toKey */

@@ -124,6 +124,50 @@ function relToRoot(root, abs) {
   return rel.startsWith('..') ? abs.split(sep).join('/') : rel.split(sep).join('/');
 }
 
+/**
+ * A need tag names something a scenario needs of its host: `@needs:`
+ * followed by a name of lowercase letters, digits and hyphens that begins
+ * with a letter (the runners' spelling, taken as given). A tag is a need
+ * tag exactly when it has this shape; every other tag is an ordinary tag,
+ * a near-miss included.
+ */
+const NEED_TAG = /^@needs:([a-z][a-z0-9-]*)$/;
+
+/**
+ * The needs a scenario's tags name, sorted and without repeats. The
+ * parser folds a feature's tags into each of its scenarios and each row of
+ * its outlines, so the tags given here are already everything that reaches
+ * the scenario.
+ * @param {string[] | undefined} tags @returns {string[]}
+ */
+function needsOf(tags) {
+  /** @type {Set<string>} */
+  const names = new Set();
+  for (const t of tags ?? []) {
+    const m = NEED_TAG.exec(t);
+    if (m !== null) names.add(m[1]);
+  }
+  return [...names].sort(compareCodePoints);
+}
+
+/** @param {string[]} a sorted @param {string[]} b sorted @returns {boolean} */
+function sameNeeds(a, b) {
+  return a.length === b.length && a.every((n, i) => n === b[i]);
+}
+
+/**
+ * A path as git must be given it after a commit and a colon
+ * (`<commit>:<path>`), for a project root that may lie below the top of
+ * its repository. Git reads a bare path there from the top of the
+ * repository; `./` makes it read from the directory git was started in,
+ * which is the project root. A path outside the root stays as it is.
+ * @param {string} rel root-relative POSIX path @returns {string}
+ */
+function fromRoot(rel) {
+  return require('node:path').isAbsolute(rel) ? rel : `./${rel}`;
+}
+
 module.exports = {
   compareCodePoints, canonJson, sha256, formatTime, jkey, excerpt, humanAuthored, relToRoot,
+  needsOf, sameNeeds, fromRoot,
 };

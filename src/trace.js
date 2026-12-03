@@ -19,6 +19,7 @@ const { compareCodePoints, sha256, canonJson, relToRoot } = require('./util');
  *   id: number,
  *   file: string, title: string, tier: string,
  *   bindingStatus: string | null,
+ *   needs?: string[],
  *   review?: { status: string | null },
  *   formerTitles?: Array<{file: string, title: string}>,
  *   rulingCandidates?: unknown,
@@ -194,6 +195,19 @@ function queryExceptions(opts = {}) {
 }
 
 /**
+ * A listed scenario with its binding status, and beside it what the
+ * scenario needs of its host when it names a need: a field of its own, so
+ * the status stays the manifest's word. Every lookup that shows a binding
+ * status shows it through this.
+ * @param {ScenarioRow} x
+ * @returns {{file: string, title: string, bindingStatus: string | null, needs?: string[]}}
+ */
+function statusRow(x) {
+  const row = { file: x.file, title: x.title, bindingStatus: x.bindingStatus };
+  return x.needs === undefined ? row : { ...row, needs: x.needs };
+}
+
+/**
  * Downward: what refines this UAT scenario, with binding status. Asked of a
  * design scenario, it reorients instead — the answer teaches where the node
  * sits and hands over the useful direction.
@@ -217,7 +231,7 @@ function queryDown(opts, title) {
   const refs = p.edges.filter((e) => e.class === 'refinement' && e.dst === s.id)
     .map((e) => scenarios(p).find((x) => x.id === e.src))
     .filter((x) => x !== undefined)
-    .map((x) => ({ file: x.file, title: x.title, bindingStatus: x.bindingStatus }))
+    .map(statusRow)
     .sort((a, b) => compareCodePoints(a.file, b.file) || compareCodePoints(a.title, b.title));
   return {
     refreshedAt: p.refreshedAt,
@@ -291,7 +305,7 @@ function queryNeighborhood(opts, title) {
       .filter((e) => e.class === 'refinement' && e.dst === parent.id && e.src !== s.id)
       .map((e) => all.find((x) => x.id === e.src))
       .filter((x) => x !== undefined)
-      .map((x) => ({ file: x.file, title: x.title, bindingStatus: x.bindingStatus }))
+      .map(statusRow)
       .sort((a, b) => compareCodePoints(a.file, b.file) || compareCodePoints(a.title, b.title));
     siblingSlot = sibs.length > 0
       ? { siblings: sibs }

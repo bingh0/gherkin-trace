@@ -36,6 +36,7 @@ Feature: Building the picture
     And the report names the journal as absent and says treecontext is not installed
     And the report names heat, provenance, and review status as dark
 
+  @D31
   Scenario: A journal written by a newer treecontext than the one installed degrades the picture loudly
     Given a project with 3 feature files and binding status
     And a journal store written by a newer treecontext than the one installed beside gherkin-trace
@@ -122,12 +123,34 @@ Feature: Building the picture
     Then the picture shows that scenario with the binding status "unmet"
     And that scenario is not flagged as never run
 
+  @D6 @D12
+  Scenario: The picture names what a scenario needs of its host beside its status
+    Given a corpus scenario naming the needs "sandbox" and "windows" whose binding status row reads "unmet"
+    When a refresh runs
+    Then the picture shows that scenario with the binding status "unmet"
+    And the picture names "sandbox" and "windows" as what that scenario needs of its host
+    And the picture says nothing else of that scenario's needs
+    And no other scenario in the picture names a need
+
+  @D7
+  Scenario: A need named on a feature reaches each of its scenarios and each row of its outlines
+    Given a feature tagged with the need "sandbox", holding a scenario and an outline of 2 rows
+    When a refresh runs
+    Then the picture names "sandbox" as what each of those 3 scenarios needs of its host
+
+  @D7
+  Scenario: A tag that is nearly a need tag names no need
+    Given a corpus scenario tagged "@needs:Sandbox", "@needs-sandbox", "@need:sandbox", "@needs:9lives", "@needs:sand_box" and "@needs:gpu-2"
+    When a refresh runs
+    Then the picture names "gpu-2", and nothing else, as what that scenario needs of its host
+
   Scenario: A binding status row with an unknown status fails the refresh loudly
     Given a project whose binding status holds a row with the status "exploded"
     When a refresh runs
     Then the refresh fails naming the status "exploded" and the statuses this tool reads
     And the failure names the binding status file
 
+  @D29
   Scenario: Binding status kept in one manifest per feature directory is read whole
     Given a project with 3 scenarios in its features directory and 2 in a design directory beneath it
     And each directory holds its own binding status, written beside its feature files
@@ -136,12 +159,14 @@ Feature: Building the picture
     And no scenario is flagged as never run
     And the refresh names both binding status files as read
 
+  @D30
   Scenario: Two binding status sources that disagree about a scenario fail the refresh loudly
     Given a project with 3 scenarios whose binding status is at the root
     And a second binding status source beside the feature files records one of them as "failed"
     When a refresh runs with no binding status named
     Then the refresh fails naming the scenario, both sources, and both statuses
 
+  @D30
   Scenario: A row repeated inside one binding status source is not a disagreement
     Given a project with 3 scenarios whose binding status is at the root
     And that source records one of them twice, as "passed" and then as "failed"
