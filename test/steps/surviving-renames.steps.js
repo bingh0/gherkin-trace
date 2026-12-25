@@ -269,6 +269,35 @@ module.exports = (reg) => {
       }]);
     });
 
+  define(/^a ruling the developer pasted that confirms the rename dated "([^"]+)"$/,
+    async (w, date) => {
+      await W.addJournalEntries(w, [{
+        content: `<pasted_content id="49c6">\nConfirmed: "${w.oldTitle}" was renamed to "${w.newTitle}" — same scenario.\n`
+          + '</pasted_content id="49c6">',
+        role: 'user',
+        sessionId: 'session-two',
+        createdAt: W.toUnix(`${date}T10:00:00Z`),
+      }]);
+    });
+
+  define(/^a worker's ticket confirming the rename dated "([^"]+)"$/,
+    async (w, date) => {
+      // The words of the ruling that heals, through a worker's door.
+      await W.addJournalEntries(w, [{
+        content: `Confirmed: "${w.oldTitle}" was renamed to "${w.newTitle}" — same scenario.`,
+        role: 'user',
+        door: 'hooks',
+        sessionId: 'worker-0011223344556677',
+        createdAt: W.toUnix(`${date}T10:00:00Z`),
+      }]);
+    });
+
+  define(/^the thread of "([^"]+)" is still reported broken$/, (w, title) => {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    assert.ok(w.result.closedThreads.some(
+      (/** @type {{title: string}} */ t) => t.title === title), 'the ticket healed the thread');
+  });
+
   define(/^the new scenario carries the old scenario's history$/, (w) => {
     assert.ok(w.result, `refresh failed: ${w.error}`);
     const d = W.dump(w);

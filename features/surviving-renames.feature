@@ -38,6 +38,20 @@ Feature: Surviving renames
     And the journal links follow
     And the reconnection cites the ruling
 
+  @D53
+  Scenario: A ruling the developer pasted confirms a rename
+    Given a broken thread offering "Refund a cancelled order" as a rename candidate
+    And a ruling the developer pasted that confirms the rename dated "2026-07-20"
+    When a refresh runs
+    Then the new scenario carries the old scenario's history
+
+  @D49
+  Scenario: A worker's ticket never confirms a rename
+    Given a broken thread offering "Refund a cancelled order" as a rename candidate
+    And a worker's ticket confirming the rename dated "2026-07-20"
+    When a refresh runs
+    Then the thread of "Refund a cancelled order" is still reported broken
+
   Scenario: Deleting a reviewed scenario is reported, never silent
     Given a reviewed scenario "Refund a cancelled order"
     When the scenario is deleted with no similar scenario appearing

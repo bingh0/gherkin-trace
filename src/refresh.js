@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseFeature } = require('gherkin-node-test');
 const { resolveSources } = require('./sources');
+const { whichParser, parserNote } = require('./parser');
 const { readManifest } = require('./manifest');
 const { openJournal, TREECONTEXT_MISSING, TREECONTEXT_TOO_OLD, JOURNAL_TOO_NEW } = require('./journal');
 const { buildPicture } = require('./picture');
@@ -11,7 +12,7 @@ const { resolveRefinements } = require('./refine');
 const { acquireLock, releaseLock, writeRefreshOk, writeBroken } = require('./state');
 const { healthyBlob, brokenBlob, writeBlob } = require('./blob');
 const { queryAttention } = require('./attention');
-const { reviewState, classifyChange, rulingCandidates, healingRuling } = require('./review');
+const { reviewState, refusedWorkerRuling, classifyChange, rulingCandidates, healingRuling } = require('./review');
 const { computeHeat } = require('./heat');
 const { parseFence, computeFenceSignals, mentionsTopic } = require('./fence');
 const {
@@ -20,7 +21,7 @@ const {
 const { GtRefusal, GtRefreshFailure } = require('./errors');
 const { saturationCondition, quarantineCondition, tierAbsenceCondition } = require('./conditions');
 const {
-  sha256, formatTime, compareCodePoints, canonJson, jkey, excerpt, relToRoot, needsOf,
+  sha256, formatTime, compareCodePoints, canonJson, jkey, excerpt, relToRoot, needsOf, humanAuthored,
 } = require('./util');
 
 /** @typedef {import('./sources').GtOptions} GtOptions */
@@ -373,6 +374,7 @@ async function runRefresh(src, refreshedAt) {
               role: typeof meta.role === 'string' ? meta.role : null,
               sessionId: typeof meta.session_id === 'string' ? meta.session_id : null,
               kind: typeof meta.kind === 'string' ? meta.kind : null,
+              door: typeof meta._door === 'string' ? meta._door : null,
               content: h.content,
               excerpt: excerpt(h.content, 240),
             });
@@ -439,6 +441,7 @@ async function runRefresh(src, refreshedAt) {
           role: typeof meta.role === 'string' ? meta.role : null,
           sessionId: typeof meta.session_id === 'string' ? meta.session_id : null,
           kind: typeof meta.kind === 'string' ? meta.kind : null,
+          door: typeof meta._door === 'string' ? meta._door : null,
           content: h.content,
           excerpt: excerpt(h.content, 240),
         };
@@ -455,6 +458,7 @@ async function runRefresh(src, refreshedAt) {
             role: typeof meta.role === 'string' ? meta.role : null,
             sessionId: typeof meta.session_id === 'string' ? meta.session_id : null,
             kind: typeof meta.kind === 'string' ? meta.kind : null,
+            door: typeof meta._door === 'string' ? meta._door : null,
             content: h.content,
             excerpt: excerpt(h.content, 240),
           };
@@ -482,11 +486,6 @@ async function runRefresh(src, refreshedAt) {
           notes.push(
             `${sessionless} journal entr(y/ies) carry no session id — invisible to density counting.`);
         }
-        if (allEntries.length > 0 && !allEntries.some((e) => e.role === 'user')) {
-          notes.push(
-            'no journal entries carry a user role — rulings and fence pressure cannot fire; '
-            + 'review status is effectively dark.');
-        }
       }
     } finally {
       journal.close();
@@ -505,12 +504,39 @@ async function runRefresh(src, refreshedAt) {
     }
   }
 
+  // Review status rests on the developer's own word. Where none was read —
+  // no journal, one that is empty or unreadable, one that holds only what
+  // others wrote — "not reviewed" cannot be told from "nobody could see".
+  const developerHeard = allEntries.some(humanAuthored) || rulingPool.some(humanAuthored);
+  if (journal !== null && !journalEmpty && !developerHeard) {
+    notes.push(
+      'no word of the developer\'s was found in the journal — rulings and fence pressure cannot fire, '
+      + 'and review status is dark. Entries are found by common English words and by the scenarios\' titles, '
+      + 'so an entry with none of either is not seen.');
+  }
+  // A prompt refused for its door leaves no trace in the review states, so
+  // a mark that rested on one would go away with nothing said.
+  /** @type {Set<string>} */
+  const refusedRulings = new Set();
+  for (const c of corpus) {
+    const former = history.timelines.get(jkey(c.file, c.title))?.formerTitles ?? [];
+    const titles = [c.title, ...former.map((f) => f.title)];
+    for (const e of mentionsByKey.get(c.key) ?? []) {
+      if (refusedWorkerRuling(e, titles)) refusedRulings.add(e.tcNodeId);
+    }
+  }
+  if (refusedRulings.size > 0) {
+    notes.push(
+      `${refusedRulings.size} prompt(s) in workers' sessions name a scenario in ruling terms and were `
+      + 'not read as the developer\'s; a ruling of your own counts when it is given in a session of your own.');
+  }
+
   // --- review states, per scenario ----------------------------------------
   /** @type {Map<string, import('./review').ReviewState>} */
   const reviewByKey = new Map();
   /** @type {Map<string, Array<{tcNodeId: string, date: string, excerpt: string}>>} */
   const candidatesByKey = new Map();
-  if (journal !== null && !journalEmpty) {
+  if (developerHeard) {
     for (const c of corpus) {
       const mentions = mentionsByKey.get(c.key) ?? [];
       const tl = history.timelines.get(jkey(c.file, c.title));
@@ -773,7 +799,7 @@ async function runRefresh(src, refreshedAt) {
         + 'was spent at the thread end.');
     }
     const mentions = mentionsByKey.get(`closed:${jkey(ct.file, ct.title)}`);
-    if (mentions !== undefined) {
+    if (mentions !== undefined && developerHeard) {
       // Only rulings that PRECEDE the closure can make the closed thread
       // "reviewed at closure" — a post-deletion remark ("confirmed: X was
       // deleted") must not retroactively bless the removal (adversarial
@@ -994,6 +1020,11 @@ async function runRefresh(src, refreshedAt) {
     }
   }
 
+  // --- which copy of the parser read the corpus ----------------------------
+  const parser = whichParser(src.root);
+  const readByAnother = parserNote(parser);
+  if (readByAnother !== null) notes.push(readByAnother);
+
   // --- absences and dark signals, named -----------------------------------
   /** @type {string[]} */
   const absent = [];
@@ -1008,8 +1039,8 @@ async function runRefresh(src, refreshedAt) {
   if (journal === null || journalEmpty) {
     darkSet.add('heat');
     darkSet.add('provenance');
-    darkSet.add('review status');
   }
+  if (!developerHeard) darkSet.add('review status');
   if (src.fence === null) {
     absent.push('out-of-scope list');
     darkSet.add('fence signals');
@@ -1053,7 +1084,7 @@ async function runRefresh(src, refreshedAt) {
       reason: ct.reason,
       closedAt: ct.closedAt.date,
       candidates: ct.candidates,
-      reviewedAtClosure: mentions === undefined
+      reviewedAtClosure: mentions === undefined || !developerHeard
         ? null
         : reviewState(
           mentions.filter((m) =>
@@ -1070,6 +1101,7 @@ async function runRefresh(src, refreshedAt) {
     meta: {
       generation, sources, absent, dark, counts, exceptions, notes, conditions,
       sourceHashes, unmatchedManifestRows, closedThreads, heatWithheld,
+      parser,
     },
   });
 

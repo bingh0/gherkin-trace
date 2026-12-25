@@ -7,7 +7,7 @@ where spec lacks traceable intent, and a human can see where their scarce
 review attention is actually needed.
 
 **Status: contract complete.** The reviewed contract is 12 UAT-tier feature
-files — 287 authored scenarios, 325 after outline expansion (17 outlines) —
+files — 308 authored scenarios, 363 after outline expansion (23 outlines) —
 produced by [/scope](https://github.com/bingh0/gherkin-node-test) structured
 scoping interviews: the founding eight files human-ratified file by file, the
 later families ratified as conversation rulings with the journal as the
@@ -15,7 +15,7 @@ record (the human reads no gt feature files — the tool's own working method).
 From 0.4.0 the rulings are also written down in `features/DOCKET.md`, and a
 scenario that holds one carries its tag.
 One design-tier file sits outside the reviewed contract
-(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 383/383. `run-manifest.ndjson` at the repo root and
+(`features/design/sidecar-blob.feature`, 8 scenarios). The suite is 421/421. `run-manifest.ndjson` at the repo root and
 `features/design/run-manifest.ndjson` beside the design tier are the committed
 account of the last run — the same artifact gt joins against in host
 projects, dogfooded from this repo's first commit.
@@ -106,8 +106,14 @@ against treecontext-mcp 0.1.0-beta.5.
 confirmations are read only from what the developer typed. A client puts
 other things in the user's turn, and gt does not take them for the
 developer: a task notification, a subagent's hand-back, a message from
-another session, and any turn treecontext itself marks as the client's
-envelope. A paste is the developer's own act and counts. Since
+another session, any turn treecontext itself marks as the client's
+envelope, and any prompt treecontext marks as captured in a worker's session.
+That prompt is as a rule what one agent wrote to another; the mark cannot tell
+when it is not, so words you type into a worker's session are not read as
+yours either. The refresh notes say how many such prompts name a scenario in
+ruling terms. A worker started without treecontext's ticket leaves no such
+mark, and its prompt still reads as the
+developer's. A paste is the developer's own act and counts. Since
 treecontext-mcp 0.1.0-beta.5 a journal row's role is the capture's only on
 a row treecontext's hooks captured, so a note written into the journal that
 says it is the user's reads back as a note and is no ruling either; with an
@@ -210,9 +216,10 @@ from ruling evidence, never set by hand. Nothing is touched.
 A refresh projects three read-only sources — `features/**.feature` (parsed by
 gnt, the dialect authority), the gnt run manifests, and a treecontext journal
 store — into `.gherkin-trace/picture.db`. Every picture is one refresh's
-truth, rebuilt from scratch; identical sources rebuild identical bytes, and
-the refresh time lives outside the picture so committed reports diff to
-exactly one line when nothing else changed. An absent source degrades the
+truth, rebuilt from scratch; while the same copies of gnt are installed,
+identical sources rebuild identical bytes, and the refresh time lives outside
+the picture so committed reports diff to exactly one line when nothing else
+changed. An absent source degrades the
 picture loudly: the report names what is absent and which signal families are
 dark. "Cannot tell" is always said, never converted to "all clear".
 

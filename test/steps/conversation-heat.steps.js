@@ -126,6 +126,19 @@ module.exports = (reg) => {
     w.session = 'uncaptured-talk';
   });
 
+  define(/^a region with (\d+) tickets written for workers and no scenarios$/, async (w, count) => {
+    W.gitInit(w);
+    W.writeFile(w, 'features/refunds.feature', refundsFeature(TITLE));
+    W.gitCommit(w, 'initial', '2026-07-01T10:00:00Z');
+    await W.createJournalStore(w, [
+      ...sessionEntries('worker-talk', Number(count), '2026-07-05T09:00:00Z',
+        (i) => `You are a one-off worker. Look at the partial capture retries again, round ${i}.`)
+        .map((e) => ({ ...e, door: 'hooks' })),
+      ...background(),
+    ]);
+    w.session = 'worker-talk';
+  });
+
   define(/^the region carries the hottest flag in the report$/, (w) => {
     assert.strictEqual(regionNode(w, w.session).data.flag, 'hottest');
     // Uncaptured requires HEAVY discussion: the ambient background sessions

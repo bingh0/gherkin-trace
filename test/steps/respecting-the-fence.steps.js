@@ -196,6 +196,36 @@ module.exports = (reg) => {
       else await W.createJournalStore(w, entries);
     });
 
+  define(/^a paste of the developer's dated "([^"]+)" whose text discusses partial refunds$/,
+    async (w, date) => {
+      const entries = [{
+        content: '<pasted_content id="15c1">\nShould partial refunds stay declined, and does any scenario '
+          + 'refund half of an order?\n</pasted_content id="15c1">',
+        role: 'user',
+        sessionId: 'session-two',
+        createdAt: W.toUnix(`${date}T10:00:00Z`),
+      }];
+      if (w.journalPath) await W.addJournalEntries(w, entries);
+      else await W.createJournalStore(w, entries);
+    });
+
+  define(/^a worker's ticket dated "([^"]+)" whose text discusses partial refunds$/,
+    async (w, date) => {
+      // The same words as the developer's own discussion; the door is all
+      // that says another agent wrote them.
+      const entries = [{
+        content: 'You are a one-off reviewer worker. Check that partial refunds stay declined '
+          + 'and that no scenario refunds half of an order.',
+        role: 'user',
+        kind: 'turn-prompt',
+        door: 'hooks',
+        sessionId: 'worker-0011223344556677',
+        createdAt: W.toUnix(`${date}T10:00:00Z`),
+      }];
+      if (w.journalPath) await W.addJournalEntries(w, entries);
+      else await W.createJournalStore(w, entries);
+    });
+
   define(/^a ruling reaffirming the fence dated "([^"]+)"$/, (w, date) => {
     // Reaffirmation is transcription: the fence file itself carries the new
     // date — the journal is never the fence authority.

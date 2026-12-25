@@ -21,7 +21,7 @@ function refundsFeature(title, thenStep = 'the refund is issued in full') {
 
 /**
  * @param {Record<string, any>} w @param {string} title
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number}>} entries
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, door?: string}>} entries
  */
 async function corpusWithJournal(w, title, entries) {
   W.gitInit(w);
@@ -76,7 +76,7 @@ module.exports = (reg) => {
       // The envelopes are the opening lines of rows read from real stores
       // (2026-12-01), with the sender's address shortened.
       const ruling = `Ruling: "${title}" is approved as specified.`;
-      /** @type {Record<string, {content: string, role?: string, kind?: string, captured?: boolean}>} */
+      /** @type {Record<string, {content: string, role?: string, kind?: string, door?: string, captured?: boolean}>} */
       const rows = {
         'a subagent\'s hand-back in the user turn': {
           content: '<agent-message from="a1b2c3d4e5f60718">\n[Subagent hand-back] The text below is the '
@@ -90,6 +90,19 @@ module.exports = (reg) => {
         'a turn the journal marks as the client\'s envelope': { content: ruling, kind: 'client-envelope' },
         'an assistant\'s turn': { content: ruling, role: 'assistant' },
         'a note that only claims to be the developer\'s': { content: ruling, captured: false },
+        // Only the door says a row came from inside a worker: a Claude Code
+        // worker's prompt has no kind at all, and Antigravity's prompts have
+        // one kind whoever wrote them (rows of a real store, 2026-12-25).
+        'a ticket another agent wrote for a Claude Code worker': {
+          content: `You are a one-off second-reviewer worker.\n${ruling}`,
+          door: 'hooks',
+        },
+        'a ticket another agent wrote for an Antigravity worker': {
+          content: `/plan treecontext: you are a one-off second-reviewer worker.\n${ruling}`,
+          kind: 'turn-prompt',
+          door: 'hooks',
+        },
+        'the developer\'s own prompt in Antigravity': { content: ruling, kind: 'turn-prompt' },
         'a paste in the developer\'s own turn': {
           content: `<pasted_content id="49c6">\n${ruling}\n</pasted_content id="49c6">`,
         },
@@ -108,6 +121,42 @@ module.exports = (reg) => {
         { ...row, createdAt: W.toUnix('2026-07-10T10:00:00Z') },
       ]);
     });
+
+  define(/^a worker's prompt that rules on "([^"]+)", a worker's prompt that only names it, and the developer's own talk of it$/,
+    async (w, title) => {
+      await corpusWithJournal(w, title, [
+        { content: `We walked through "${title}" step by step.`, createdAt: W.toUnix('2026-07-10T09:00:00Z') },
+        { content: `Review the build. Ruling: "${title}" is approved.`, door: 'hooks', createdAt: W.toUnix('2026-07-10T10:00:00Z') },
+        // The title holds a ruling word of its own, which rules on nothing.
+        { content: `Read "${title}" and list its steps.`, door: 'hooks', createdAt: W.toUnix('2026-07-10T11:00:00Z') },
+      ]);
+    });
+
+  define(/^a worker's prompt that rules on both "([^"]+)" and "([^"]+)", and a client's envelope in its session that rules on them too$/,
+    async (w, one, two) => {
+      const ruling = `Ruling: "${one}" and "${two}" are approved.`;
+      W.gitInit(w);
+      W.writeFile(w, FILE, refundsFeature(one));
+      W.writeFile(w, 'features/late.feature', refundsFeature(two));
+      await W.createJournalStore(w, [
+        { content: ruling, door: 'hooks', createdAt: W.toUnix('2026-07-10T10:00:00Z') },
+        { content: `<task-notification>\n${ruling}\n</task-notification>`, door: 'hooks', createdAt: W.toUnix('2026-07-10T11:00:00Z') },
+      ]);
+      W.gitCommit(w, 'initial corpus', '2026-07-01T10:00:00Z');
+    });
+
+  define(/^the refresh notes that (\d+) prompt in workers' sessions was not read as the developer's$/, (w, n) => {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    const said = w.result.notes.filter((/** @type {string} */ note) => note.includes("workers' sessions"));
+    assert.strictEqual(said.length, 1, JSON.stringify(w.result.notes));
+    assert.ok(said[0].startsWith(`${n} prompt(s) in workers' sessions name a scenario in ruling terms`), said[0]);
+  });
+
+  define(/^the refresh notes say nothing of workers' sessions$/, (w) => {
+    assert.ok(w.result, `refresh failed: ${w.error}`);
+    assert.ok(!w.result.notes.some((/** @type {string} */ note) => note.includes("workers' sessions")),
+      JSON.stringify(w.result.notes));
+  });
 
   define(/^a refresh runs$/, async (w) => {
     await W.runRefresh(w);
@@ -250,6 +299,32 @@ module.exports = (reg) => {
         },
       ]);
     });
+
+  define(/^journal discussion mentioning "([^"]+)" alongside a worker's ticket holding a ruling-shaped remark$/,
+    async (w, title) => {
+      // The world of the ambiguous remark above, session and all: only the
+      // door differs, so an empty list is about who wrote the remark.
+      await corpusWithJournal(w, title, [
+        {
+          content: `We dug into "${title}" edge cases for most of the session.`,
+          role: 'user',
+          sessionId: 'session-one',
+          createdAt: W.toUnix('2026-07-10T10:00:00Z'),
+        },
+        {
+          content: 'Fine — approved, ship that whole area.',
+          role: 'user',
+          kind: 'turn-prompt',
+          door: 'hooks',
+          sessionId: 'session-one',
+          createdAt: W.toUnix('2026-07-10T10:05:00Z'),
+        },
+      ]);
+    });
+
+  define(/^no ruling candidate is offered for "([^"]+)"$/, (w, title) => {
+    assert.deepStrictEqual(scenarioNode(w, title).data.rulingCandidates ?? [], []);
+  });
 
   define(/^"([^"]+)" is not marked reviewed$/, (w, title) => {
     assert.ok(w.result, `refresh failed: ${w.error}`);

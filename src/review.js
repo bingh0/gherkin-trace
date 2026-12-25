@@ -1,5 +1,5 @@
 'use strict';
-const { humanAuthored } = require('./util');
+const { humanAuthored, refusedForItsDoor } = require('./util');
 
 // Review provenance — mined from ruling evidence in the journal, never
 // declared. The visionary-ratified floors:
@@ -50,7 +50,8 @@ function rulingSentence(content) {
 
 /**
  * @typedef {{ tcNodeId: string, createdAt: number, role: string | null,
- *   sessionId: string | null, kind?: string | null, content: string, excerpt: string }} MinedEntry
+ *   sessionId: string | null, kind?: string | null, door?: string | null,
+ *   content: string, excerpt: string }} MinedEntry
  * @typedef {{ tcNodeId: string, date: string, polarity: 'positive' | 'negative', excerpt: string }} Ruling
  * @typedef {{
  *   status: 'reviewed' | 'reviewed-then-changed' | null,
@@ -70,6 +71,25 @@ function rulingSentence(content) {
  */
 
 /**
+ * A scenario's own titles are never ruling words (see reviewState).
+ * @param {string} content @param {string[]} titles @returns {string}
+ */
+function withoutTitles(content, titles) {
+  let out = content;
+  for (const t of titles) out = out.split(t).join(' ');
+  return out;
+}
+
+/**
+ * Would this mention have ruled on the scenario, had it not come from a
+ * worker's session?
+ * @param {MinedEntry} e @param {string[]} titles @returns {boolean}
+ */
+function refusedWorkerRuling(e, titles) {
+  return refusedForItsDoor(e) && rulingSentence(withoutTitles(e.content, titles)) !== null;
+}
+
+/**
  * Compute one scenario's review state from its mention entries and its
  * identity timeline.
  *
@@ -85,17 +105,10 @@ function rulingSentence(content) {
  * @returns {ReviewState}
  */
 function reviewState(mentions, timeline, refreshedAtIso, titles) {
-  const strip = (/** @type {string} */ content) => {
-    let out = content;
-    for (const t of titles) {
-      out = out.split(t).join(' ');
-    }
-    return out;
-  };
   const rulings = mentions
     .flatMap((m) => {
       if (!humanAuthored(m)) return [];
-      const verdict = rulingSentence(strip(m.content));
+      const verdict = rulingSentence(withoutTitles(m.content, titles));
       if (verdict === null) return [];
       return [{
         tcNodeId: m.tcNodeId,
@@ -302,4 +315,4 @@ function isoOf(unixSeconds) {
   return new Date(unixSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
-module.exports = { reviewState, classifyChange, rulingCandidates, healingRuling, isoOf };
+module.exports = { refusedWorkerRuling, reviewState, classifyChange, rulingCandidates, healingRuling, isoOf };

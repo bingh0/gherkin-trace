@@ -4,6 +4,50 @@
 guarantee in either direction between beta releases. 0.0.x was the
 private beta line.
 
+## 0.4.1 (public beta)
+
+- **A prompt from a worker's session is never read as the developer's word.**
+  Such a prompt is as a rule what one agent wrote to another, and through
+  0.4.0 gt read it as the developer's typing. One that named a scenario
+  beside a ruling word marked it reviewed; one that quoted the out-of-scope
+  list raised fence-under-pressure. On the first large project gt was run on,
+  all 4 scenarios reported as reviewed were this. gt now reads the mark
+  treecontext puts on the row (treecontext-mcp >= 0.1.0-beta.3).
+  What changes at the next refresh, for a project where such prompts counted:
+  - A scenario whose only ruling was one is no longer reviewed. It is then no
+    longer watched, so an edit to it or its deletion leaves the attention list,
+    and `gt dilution` refuses its title.
+  - A rename whose only confirmation was one breaks again: the old title is a
+    closed thread, and runs recorded under it no longer count for the new one.
+  - A region of talk around such a scenario can change its heat, since heat
+    asks what was reviewed.
+
+  The refresh notes say how many such prompts name a scenario of the corpus in
+  ruling terms; a deletion or a rename alone gets no such note. Not fixed: a
+  worker started without treecontext's ticket leaves no mark to read.
+- **The report says "dark", not 0, where the source of a count is dark.** The
+  reviewed set and the reviewed-then-changed scenarios are dark whenever no
+  word of the developer's was read from a journal: it is absent, unreadable or
+  empty, or it holds only what others wrote. (gt finds entries by common
+  English words and by the scenarios' titles, so a journal where the developer
+  typed none of either reads as dark too, and the note says so.) Contested
+  regions are dark without a journal and withheld when heat is; closed threads
+  are dark without a change history. What the out-of-scope list alone makes
+  reviewed is still listed, and counted apart. A deleted scenario whose review
+  cannot be told says so with an empty journal too.
+  **`gt invariant` now refuses, and the sidecar shows "dark", for a journal
+  that holds only others' words**; both gave a number before. `gt dilution`
+  says in that state that nobody can tell whether a title is watched, and
+  `gt attention` that fence pressure cannot be told.
+- **The report names the parser that read the feature files.** gt reads with
+  the `gherkin-node-test` installed beside gt, which for a global gt is not
+  the project's. A `Parser:` line under Inputs gives the version it read with
+  and what is found from the project's root: the same copy, another one with
+  its version and whether its code is the same, one that could not be read, or
+  none. When the code differs, or cannot be read, the refresh notes say it
+  too. The picture records it, so the first refresh after an upgrade, or after
+  installing another copy, rewrites the picture with the sources unchanged.
+
 ## 0.4.0 (public beta)
 
 Need tags are read. A scenario's tag can name what it needs of its host

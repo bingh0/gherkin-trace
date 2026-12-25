@@ -39,7 +39,9 @@ CREATE TABLE meta (
  * sort by code point, JSON is canonical, and the file is built fresh in a
  * temp path then atomically renamed — so unchanged sources rebuild the same
  * bytes, and a query never sees half a refresh. The refresh time lives in
- * refresh.json, never here: picture bytes are a function of sources alone.
+ * refresh.json, never here: picture bytes are a function of the sources and
+ * of what the picture records of the parser: the copy that read them and the
+ * one found from the project's root.
  * @param {string} pictureDir @param {PictureModel} model
  */
 function buildPicture(pictureDir, model) {
