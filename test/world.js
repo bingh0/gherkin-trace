@@ -112,23 +112,28 @@ function capturedMeta(role, sessionId) {
 
 /**
  * One fixture entry's metadata. By default the row a hook captures; an
- * entry may carry the journal's own `kind` mark, or say it was NOT
+ * entry may carry the journal's own `kind` mark or the `door` treecontext
+ * stamps on a worker's rows, or say it was NOT
  * captured (`captured: false`) — a note written into the journal that
  * only claims a role.
- * @param {{role?: string, sessionId?: string, kind?: string, captured?: boolean}} e
+ * @param {{role?: string, sessionId?: string, kind?: string, door?: string, captured?: boolean}} e
  */
 function rowMeta(e) {
   const meta = e.captured === false
     ? { role: e.role ?? 'user', session_id: e.sessionId ?? 'session-one' }
     : capturedMeta(e.role ?? 'user', e.sessionId ?? 'session-one');
-  return e.kind === undefined ? meta : { ...meta, kind: e.kind };
+  return {
+    ...meta,
+    ...(e.kind === undefined ? {} : { kind: e.kind }),
+    ...(e.door === undefined ? {} : { _door: e.door }),
+  };
 }
 
 /**
  * Create a real treecontext store holding one dated discussion entry per
  * scenario (each mentions the full title), plus any extra entries.
  * @param {Record<string, any>} w
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, captured?: boolean}>} [extra]
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, door?: string, captured?: boolean}>} [extra]
  */
 async function writeJournal(w, extra = []) {
   project(w);
@@ -168,7 +173,7 @@ async function writeJournalUnderLiveWriter(w) {
 
 /**
  * @param {Record<string, any>} w
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, captured?: boolean}>} entries
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, door?: string, captured?: boolean}>} entries
  */
 async function createJournalStore(w, entries) {
   project(w);
@@ -191,7 +196,7 @@ async function createJournalStore(w, entries) {
 /**
  * Append entries to the sandbox's existing journal store.
  * @param {Record<string, any>} w
- * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, captured?: boolean}>} entries
+ * @param {Array<{content: string, role?: string, sessionId?: string, createdAt?: number, kind?: string, door?: string, captured?: boolean}>} entries
  */
 async function addJournalEntries(w, entries) {
   const { openNodeSqlite } = await import('treecontext/persistence/node');

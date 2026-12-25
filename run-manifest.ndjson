@@ -93,6 +93,7 @@
 {"file":"features/conversation-heat.feature","title":"Little discussion and little spec reads as unexamined","status":"passed"}
 {"file":"features/conversation-heat.feature","title":"Little discussion around a lapsed review never reads as quiet","status":"passed"}
 {"file":"features/conversation-heat.feature","title":"Little discussion around a stable reviewed spec reads as quiet","status":"passed"}
+{"file":"features/conversation-heat.feature","title":"Tickets written for workers still count as discussion","status":"passed"}
 {"file":"features/dilution.feature","title":"A backdated edit committed after the spending run is not covered by the spent sanction","status":"passed"}
 {"file":"features/dilution.feature","title":"A backdated edit is placed where it was committed","status":"passed"}
 {"file":"features/dilution.feature","title":"A boundary of truncated history that hides when a need arrived is stated, and nothing is guessed: the scenario was failing at the boundary [1]","status":"passed"}
@@ -256,13 +257,39 @@
 {"file":"features/dilution.feature","title":"Two runs of an outline committed in the same second are two runs","status":"passed"}
 {"file":"features/dilution.feature","title":"Two sanctioned drops, the later one backdated, are not reported as shed assertions","status":"passed"}
 {"file":"features/dilution.feature","title":"When a scenario tagged out under a sanction later passes, the sanction is spent at that run and the change is confirmed","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A count whose source is dark or withheld says so and gives no number: the closed threads, no change history [4]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A count whose source is dark or withheld says so and gives no number: the contested regions, a journal that holds no entries [2]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A count whose source is dark or withheld says so and gives no number: the contested regions, discussion that has no natural break [3]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A count whose source is dark or withheld says so and gives no number: the contested regions, no journal [1]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A deleted scenario whose review cannot be told says so: a journal that holds no entries [2]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A deleted scenario whose review cannot be told says so: a journal that holds only others' words [3]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A deleted scenario whose review cannot be told says so: no journal [1]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A developer who typed but reviewed nothing has a reviewed set of 0: a question that names a scenario [1]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A developer who typed but reviewed nothing has a reviewed set of 0: a ruling word that names no scenario [2]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A picture that an older gherkin-trace built does not guess at its parser","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"A refresh over unchanged sources changes only the stated refresh time","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A scenario the fence alone made reviewed, changed since, is still listed under a dark reviewed-then-changed count","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"A scenario the fence alone makes reviewed is still listed under a dark reviewed set","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"Installing another parser changes nothing in the report before the next refresh","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"No report comes from a failed refresh","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"Re-emitting over an unchanged picture is byte-identical","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"The report carries the review and coverage state","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: a copy that cannot be read [6]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: another copy, of the same version, that ships one more file [4]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: another copy, of the same version, with another entry file [3]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: another copy, of version 0.13.0 [5]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: another copy, with the same code [2]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: no copy [7]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"The report names the parser that read the feature files and what is found from the project's root: the copy gherkin-trace reads with [1]","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"The report opens with the attention list","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"The report states its inputs","status":"passed"}
 {"file":"features/reporting-to-the-human.feature","title":"The report's attention section matches the attention list answer","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"With no word of the developer's read, the report calls the reviewed set dark and counts nothing: a journal gherkin-trace could not read [3]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"With no word of the developer's read, the report calls the reviewed set dark and counts nothing: a journal that holds no entries [2]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"With no word of the developer's read, the report calls the reviewed set dark and counts nothing: a journal that holds only client envelopes [5]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"With no word of the developer's read, the report calls the reviewed set dark and counts nothing: a journal that holds only others' words [4]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"With no word of the developer's read, the report calls the reviewed set dark and counts nothing: no journal [1]","status":"passed"}
+{"file":"features/reporting-to-the-human.feature","title":"With only others' words in the journal, the audit of the reviewed set is refused and the sidecar is dark","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"A fence in both places reads from beside the features and names the shadowed root","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"A harness notification never rings the reconsider bell","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"A missing fence file leaves fence signals dark and named","status":"passed"}
@@ -270,18 +297,27 @@
 {"file":"features/respecting-the-fence.feature","title":"A reaffirmed ruling clears fence-under-pressure","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"A scenario inside fenced territory reads as a breach","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"A scenario predating the fence ruling still reads as a breach","status":"passed"}
+{"file":"features/respecting-the-fence.feature","title":"A ticket written for a worker never rings the reconsider bell","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"An arguable match reads as a breach candidate","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"Fenced silence cites the ruling","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"The fence is found beside the feature files first","status":"passed"}
 {"file":"features/respecting-the-fence.feature","title":"User discussion after the ruling reads as fence-under-pressure","status":"passed"}
+{"file":"features/respecting-the-fence.feature","title":"Words the developer pasted ring the reconsider bell","status":"passed"}
 {"file":"features/review-provenance.feature","title":"A harness notification is never ruling evidence","status":"passed"}
+{"file":"features/review-provenance.feature","title":"A prompt the developer types in Antigravity is the developer's","status":"passed"}
+{"file":"features/review-provenance.feature","title":"A ticket written for a worker is never ruling evidence: a Claude Code worker [1]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"A ticket written for a worker is never ruling evidence: an Antigravity worker [2]","status":"passed"}
+{"file":"features/review-provenance.feature","title":"A worker's prompt that rules on two scenarios is one prompt, and a client's envelope in a worker's session is none","status":"passed"}
+{"file":"features/review-provenance.feature","title":"A worker's ticket is never offered as a ruling candidate","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Ambiguous ruling evidence surfaces as a candidate, not a review","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Review expires when the body changes after the ruling","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Reviewed status comes from mined ruling evidence","status":"passed"}
 {"file":"features/review-provenance.feature","title":"The invariant check names the scenario that breaks intent coverage","status":"passed"}
 {"file":"features/review-provenance.feature","title":"The invariant check reports a complete reviewed set","status":"passed"}
 {"file":"features/review-provenance.feature","title":"The latest of conflicting rulings decides reviewed status","status":"passed"}
+{"file":"features/review-provenance.feature","title":"The refresh says how many workers' prompts in ruling terms were not read as the developer's","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Unestablishable order falls to reviewed-then-changed","status":"passed"}
+{"file":"features/review-provenance.feature","title":"With no such prompt, the refresh says nothing of workers' sessions","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a message from another session in the user turn [2]","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a note that only claims to be the developer's [5]","status":"passed"}
 {"file":"features/review-provenance.feature","title":"Words the developer did not type are never ruling evidence: a subagent's hand-back in the user turn [1]","status":"passed"}
@@ -306,7 +342,9 @@
 {"file":"features/sidecar-blob.feature","title":"Suppressed refinement ranking darkens the attention row","status":"passed"}
 {"file":"features/sidecar-blob.feature","title":"The blob carries what the report carries, from the same picture","status":"passed"}
 {"file":"features/sidecar-blob.feature","title":"Withheld heat is a dark row, not a missing one","status":"passed"}
+{"file":"features/surviving-renames.feature","title":"A ruling the developer pasted confirms a rename","status":"passed"}
 {"file":"features/surviving-renames.feature","title":"A user ruling confirming a rename heals the broken thread","status":"passed"}
+{"file":"features/surviving-renames.feature","title":"A worker's ticket never confirms a rename","status":"passed"}
 {"file":"features/surviving-renames.feature","title":"An unconfirmable rename breaks visibly with candidates","status":"passed"}
 {"file":"features/surviving-renames.feature","title":"Deleting a reviewed scenario is reported, never silent","status":"passed"}
 {"file":"features/surviving-renames.feature","title":"Links survive a move and a retitle","status":"passed"}

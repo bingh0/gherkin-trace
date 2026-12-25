@@ -95,21 +95,43 @@ const CLIENT_ENVELOPES = ['<task-notification>', '<agent-message ', '<cross-sess
 const NOT_DEVELOPER_KINDS = ['client-envelope', 'first-moment', 'send-back'];
 
 /**
+ * The door treecontext stamps on a row captured in a worker's session
+ * (treecontext-mcp >= 0.1.0-beta.3). Such a prompt is as a rule what one
+ * agent wrote to another; the mark does not tell when it is not, so none
+ * is read as the developer's. The row's kind does not tell it: an
+ * Antigravity prompt has the kind `turn-prompt` whoever typed it, the
+ * developer included.
+ */
+const WORKER_DOOR = 'hooks';
+
+/**
  * Text captured in the user turn that the developer did not type is not
  * human-authored evidence (ruled 2026-08-21 for harness notifications;
  * the same rule for every envelope a client wraps around another agent's
  * words): it stays in the picture as journal mass — heat and density
  * still count it — but it never speaks as the owner: not for fence
- * pressure, not as a review ruling, not as a healing ruling. Told two
- * ways, either enough: the journal's own mark on the row, and the
- * envelope the text opens with.
- * @param {{ role: string | null, content: string, kind?: string | null }} e @returns {boolean}
+ * pressure, not as a review ruling, not as a healing ruling. Told three
+ * ways, any one enough: the journal's own mark on the row, the door the
+ * row came through, and the envelope the text opens with.
+ * @param {{ role: string | null, content: string, kind?: string | null, door?: string | null }} e
+ * @returns {boolean}
  */
 function humanAuthored(e) {
   if (e.role !== 'user') return false;
   if (typeof e.kind === 'string' && NOT_DEVELOPER_KINDS.includes(e.kind)) return false;
+  if (e.door === WORKER_DOOR) return false;
   const text = e.content.trimStart();
   return !CLIENT_ENVELOPES.some((open) => text.startsWith(open));
+}
+
+/**
+ * Refused for the door alone: it would have been read as the developer's
+ * had it not come from a worker's session.
+ * @param {{ role: string | null, content: string, kind?: string | null, door?: string | null }} e
+ * @returns {boolean}
+ */
+function refusedForItsDoor(e) {
+  return e.door === WORKER_DOOR && humanAuthored({ ...e, door: null });
 }
 
 /**
@@ -168,6 +190,6 @@ function fromRoot(rel) {
 }
 
 module.exports = {
-  compareCodePoints, canonJson, sha256, formatTime, jkey, excerpt, humanAuthored, relToRoot,
+  compareCodePoints, canonJson, sha256, formatTime, jkey, excerpt, humanAuthored, refusedForItsDoor, relToRoot,
   needsOf, sameNeeds, fromRoot,
 };

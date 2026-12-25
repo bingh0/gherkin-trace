@@ -23,6 +23,20 @@ Feature: Respecting the fence
     When a refresh runs
     Then partial refunds is not flagged fence-under-pressure
 
+  @D53
+  Scenario: Words the developer pasted ring the reconsider bell
+    Given a fence ruling declining partial refunds dated "2026-06-12"
+    And a paste of the developer's dated "2026-07-02" whose text discusses partial refunds
+    When a refresh runs
+    Then partial refunds is flagged fence-under-pressure
+
+  @D49
+  Scenario: A ticket written for a worker never rings the reconsider bell
+    Given a fence ruling declining partial refunds dated "2026-06-12"
+    And a worker's ticket dated "2026-07-02" whose text discusses partial refunds
+    When a refresh runs
+    Then partial refunds is not flagged fence-under-pressure
+
   Scenario: A reaffirmed ruling clears fence-under-pressure
     Given a fence ruling declining partial refunds dated "2026-06-12"
     And user-authored journal discussion of partial refunds dated "2026-07-02"

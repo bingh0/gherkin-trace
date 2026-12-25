@@ -396,3 +396,50 @@ D48 2026-12-03 [V] ratifies N2
   serves: N2
   touches: none
 # The owner, 2026-12-03, asked whether he ratifies D28 to D31 and N2 as written: "ratify all, commit and push"
+
+# The entries below came out of a first run on the JavaScript runner's own corpus. The interviewer wrote them on 2026-12-24, two independent reviews attacked the wording before anything was ruled, and each entry was then put to the owner with an example, what the reviews had broken, and the wording that stands here. The recommendation had parts; part 1 was to accept these entries as reworded and to keep counting a paste as the developer's, part 2 to build them. The owner, 2026-12-24: "ok on 1 + 2".
+
+N3 2026-12-24 [I>V] user 5
+  need:  When gherkin-trace tells me that I reviewed something, confirmed a rename, or am reopening a ruling, I need that to rest on my own word, however I gave it, and never on a message one agent sent to another [I>V]
+# The interviewer's wording and weight, accepted. Its first wording said "words I typed", which would have ruled out a paste and the out-of-scope list's Sanctioned changes, both of which count already. The rule itself is older (2026-08-21, for harness notifications; extended to every client envelope at `0.3.1`); no need had been written for it
+
+D49 2026-12-24 [I>V]
+  trig:  the journal holds a prompt that treecontext marks as captured in a worker's session [I>V]
+  resp:  the prompt is not read as the developer's, whoever wrote it: it is no review ruling, no ruling candidate, no confirmation of a retitle and no fence pressure; it still counts as discussion for heat; it is told by treecontext's mark on the row, never by the row's kind, since a prompt the developer types in the same client can have the same kind; words the developer types into a worker's session are refused with it, because the mark does not tell them apart; whether such a prompt can make a later change count as declared is not settled by this entry [I>V]
+  sib:   none -- the failure case is the reading through `0.4.0`
+  serves: N3
+  touches: none
+# On the JavaScript runner's corpus `0.4.0` reported 4 of 272 scenarios as reviewed; each rested on one prompt to a review worker, and the true count was 0. A worker started without treecontext's ticket leaves no mark, and its prompt still reads as the developer's. Left open: whose words make a change declared
+
+D50 2026-12-24 [I>V]
+  trig:  the report is emitted over a picture in which review status, heat or rename tracking is dark, or heat is withheld [I>V]
+  resp:  a count made from it is stated as dark, or as withheld, and never as a number: the reviewed set and the reviewed-then-changed scenarios from review status, the contested regions from heat, the closed threads from rename tracking; every other count stays a count, zero included; what the out-of-scope list alone makes reviewed is counted apart and listed; a closed thread whose review cannot be told says so; review status is dark whenever no word of the developer's was read from a journal, be it absent, unreadable, empty, or holding only the words of others, and the audit of the reviewed set and the sidecar follow it [I>V]
+  sib:   none -- the failure case is the zero printed through `0.4.0`
+  serves: N2
+  touches: none
+# The first wording covered the reviewed set alone, and only with no journal evidence at all. A journal that held a worker's prompt and an agent's turn still printed a reviewed set of 0, and the audit answered that coverage was complete
+
+D51 2026-12-24 [I>V]
+  trig:  the report is emitted [I>V]
+  resp:  its inputs name the version of the parser that read the feature files, and what is found under the parser's name from the project's root: the very copy that read, another copy with its version and whether its code is the same, or that none was found there, which does not say that the project has none; when the code differs, the refresh says so in its notes; the line prints no installation path; the copies are looked up at the refresh and kept in the picture; which copy gherkin-trace should read with is not settled by this entry [I>V]
+  sib:   none -- the failure case is a corpus read by another copy's rules with nothing said
+  serves: N2
+  touches: none
+# The first wording gave versions alone. The runner's unreleased `0.13` build and its last release both call themselves 0.12.1, and one refuses a title the other reads
+# roads not taken: read with the project's copy when it has one (it changes what every picture is built from, and is the visionary's to decide); make the difference an attention item
+
+D52 2026-12-24 [I>V]
+  trig:  the journal holds prompts refused under D49 that name a scenario of the corpus and speak in ruling terms [I>V]
+  resp:  the refresh says in its notes how many there are and that they were not read as the developer's [I>V]
+  sib:   none -- the failure case is a reviewed mark that goes away with nothing said
+  serves: N3
+  touches: D49
+# Added by the interviewer after the review, and accepted with the rest. Without it a mark that rested on a worker's prompt goes away at the first refresh after the upgrade and nothing says why
+
+D53 2026-12-24 [I>V]
+  trig:  a turn of the developer's own holds text the developer pasted, whoever wrote that text first [I>V]
+  resp:  the pasted text is read as the developer's word, as typed text is: for review rulings, for confirmations of a retitle and for fence pressure [I>V]
+  sib:   none -- the failure case is a ruling lost because it was pasted
+  serves: N3
+  touches: none
+# Put as three options: keep counting a paste, never count one, or count one only when the ruling word stands in the typed part. The first was recommended and accepted. Its known cost is a false alarm now and then: a question from another agent, pasted into a turn on 2026-12-03, reads as fence pressure on gherkin-trace's own project

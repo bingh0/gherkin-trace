@@ -2,6 +2,7 @@
 const { resolveSources } = require('./sources');
 const { dumpPicture } = require('./picture');
 const { queryAttention } = require('./attention');
+const { parserLine } = require('./parser');
 const { compareCodePoints, canonJson } = require('./util');
 
 // The static refresh report — one generated, human-readable artifact per
@@ -12,7 +13,9 @@ const { compareCodePoints, canonJson } = require('./util');
 // freshness probe queryAttention performs on the side never reaches the
 // output. The refresh time appears in EXACTLY one line — so a refresh over
 // byte-identical sources changes the report in exactly that line, and
-// re-emitting without a refresh changes nothing at all.
+// re-emitting without a refresh changes nothing at all. Which parser read
+// the corpus is asked at the refresh and kept in the picture, never asked
+// here: installing another one changes the report at the next refresh only.
 
 /**
  * @param {import('./sources').GtOptions} [opts]
@@ -60,9 +63,18 @@ function emitReport(opts = {}) {
   const lapsed = scenarios.filter((s) => s.review?.status === 'reviewed-then-changed').sort(byName);
 
   out.push('## Review and coverage', '');
-  out.push(`Reviewed set: ${reviewed.length} scenario(s)`);
+  // A count made from a source that is dark would read as "none": it is
+  // stated as dark instead. The fence's sanctions still make a scenario
+  // reviewed with no word of the developer's read, and those are listed.
+  const dark = /** @type {string[]} */ (d.meta.dark ?? []);
+  const reviewCount = (/** @type {number} */ n, /** @type {string} */ unit) => {
+    if (!dark.includes('review status')) return `${n}${unit}`;
+    const known = n === 0 ? '' : `; ${n}${unit} known from the out-of-scope list alone`;
+    return `dark — no word of the developer's was read from a journal${known}`;
+  };
+  out.push(`Reviewed set: ${reviewCount(reviewed.length, ' scenario(s)')}`);
   for (const s of reviewed) out.push(`- "${s.title}" (${s.file})`);
-  out.push(`Reviewed-then-changed: ${lapsed.length}`);
+  out.push(`Reviewed-then-changed: ${reviewCount(lapsed.length, '')}`);
   for (const s of lapsed) out.push(`- "${s.title}" (${s.file})`);
 
   const orphanItems = attention.items.filter((i) => i.tier === 'orphan');
@@ -76,14 +88,17 @@ function emitReport(opts = {}) {
   const contested = d.nodes.filter((n) => n.kind === 'region')
     .map((n) => /** @type {import('./heat').Region} */ (n.data))
     .filter((r) => r.state === 'contested');
-  out.push(`Contested regions: ${contested.length}`);
+  out.push(`Contested regions: ${dark.includes('heat') ? 'dark — no journal evidence was mined'
+    : d.meta.heatWithheld === true ? 'withheld — no natural break in discussion density'
+      : contested.length}`);
   for (const r of contested) {
     out.push(`- region ${r.sessionId}: ${r.entryCount} entries; terms: ${r.terms.join(', ')}`);
   }
 
   const closed = /** @type {Array<{file: string, title: string, reason: string, reviewedAtClosure: boolean | null}>} */ (
     d.meta.closedThreads ?? []);
-  out.push(`Closed threads: ${closed.length}`);
+  out.push(`Closed threads: ${dark.includes('rename tracking')
+    ? 'dark — no change history was read' : closed.length}`);
   for (const c of closed) {
     // null is "cannot tell", never rendered as silence
     const reviewNote = c.reviewedAtClosure === true ? ' — reviewed intent removed'
@@ -99,8 +114,7 @@ function emitReport(opts = {}) {
   if (d.meta.heatWithheld === true) {
     out.push('heat classification withheld — no natural break in discussion density.');
   } else if (regions.length === 0) {
-    const dark = /** @type {string[]} */ (d.meta.dark ?? []);
-    out.push(dark.includes('heat') ? 'heat is dark — no journal to mine.' : 'no discussion regions formed.');
+    out.push(dark.includes('heat') ? 'heat is dark — no journal evidence was mined.' : 'no discussion regions formed.');
   }
   for (const r of regions) {
     const suppressed = r.suppressedBy === undefined ? ''
@@ -125,7 +139,6 @@ function emitReport(opts = {}) {
   }
   out.push(`- journal: ${sources.journal ?? 'absent'}`);
   out.push(`- out-of-scope list: ${sources.fence ?? 'absent'}`);
-  const dark = /** @type {string[]} */ (d.meta.dark ?? []);
   out.push(`Dark: ${dark.length > 0 ? dark.join(', ') : 'none'}`);
   const conditions = /** @type {Array<{statement: string}>} */ (d.meta.conditions ?? []);
   out.push(`Conditions: ${conditions.length}`);
@@ -137,6 +150,7 @@ function emitReport(opts = {}) {
     d.meta.exceptions ?? []);
   out.push(`Exceptions: ${exceptions.length}`);
   for (const e of exceptions) out.push(`- ${e.file}: ${e.error}`);
+  out.push(parserLine(/** @type {import('./parser').ParserRecord | undefined} */ (d.meta.parser)));
   out.push(`Tool: gherkin-trace v${version}`);
   out.push('');
 

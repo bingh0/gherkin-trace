@@ -43,8 +43,8 @@ function queryInvariant(opts = {}) {
   if (dark.includes('review status')) {
     throw new GtRefusal(
       'the reviewed set cannot be audited — review status is dark '
-      + '(no journal was read this refresh, and the refresh notes say why); '
-      + 'a refresh that reads a journal restores the audit.');
+      + '(no word of the developer\'s was read from a journal this refresh, and the refresh notes say why); '
+      + 'a refresh that reads one restores the audit.');
   }
   const rows = p.nodes.filter((n) => n.kind === 'scenario');
   const scenarios = rows.map((r) => ({
@@ -160,6 +160,12 @@ function queryDilution(title, opts = {}) {
     const watched = hit.kind === 'outline'
       ? /** @type {{watched?: boolean}} */ (hit.data).watched === true
       : /** @type {{review?: {status: string | null}}} */ (hit.data).review?.status != null;
+    if (!watched && /** @type {string[]} */ (p.meta.dark ?? []).includes('review status')) {
+      throw new GtRefusal(
+        `whether "${title}" is watched cannot be told — review status is dark (no word of the `
+        + 'developer\'s was read from a journal this refresh, and the refresh notes say why), and '
+        + 'dilution watches reviewed scenarios only.');
+    }
     if (!watched) {
       throw new GtRefusal(
         `"${title}" is not watched — no review ruling or sanctioning entry anchors it; `

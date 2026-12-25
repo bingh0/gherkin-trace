@@ -346,6 +346,9 @@ function queryAttention(opts = {}) {
   for (const signal of dark) {
     limitations.push(`${signal} dark — this list cannot see it`);
   }
+  if (!reviewLit && !dark.includes('fence signals')) {
+    limitations.push('fence pressure cannot be told — it rests on the developer\'s own words, and none was read');
+  }
   if (tierAbsent !== undefined) {
     limitations.push(tierAbsent.statement);
   }

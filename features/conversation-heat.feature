@@ -40,6 +40,12 @@ Feature: Conversation heat
     Then the region is not classified quiet
     And the region is reported as unknown rather than hot
 
+  @D49
+  Scenario: Tickets written for workers still count as discussion
+    Given a region with 35 tickets written for workers and no scenarios
+    When a refresh runs
+    Then the region is classified uncaptured
+
   Scenario: Heavy is cut at the natural break in discussion density
     Given regions with 40, 38, 6, 5, and 4 journal entries
     When a refresh runs
